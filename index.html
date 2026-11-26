@@ -387,6 +387,36 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .rel-per{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .rel-per select,.rel-per input{width:auto}
 input[disabled],select[disabled]{opacity:.65;cursor:not-allowed}
+
+/* Radar e acesso a brindes (versão 2.2) */
+.nav a{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;color:#C4CAF0;font-weight:600;font-size:14px;position:relative}
+.nav a:hover{background:var(--navy-2);color:#fff}
+.nav a:focus-visible{outline:2px solid var(--amarelo);outline-offset:2px}
+a.btn{text-decoration:none}
+.rd-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.rd-chips{display:flex;gap:6px;flex-wrap:wrap}
+.rd-chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--ink-2)}
+.rd-chip:hover{border-color:var(--azul)}
+.rd-chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.rd-adm{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.rd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;align-items:start}
+.rd-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.rd-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);font-weight:600}
+.rd-card h3{margin:0;font-size:17px;line-height:1.3}
+.rd-orig{font-size:12.5px;color:var(--muted);font-style:italic;margin-top:-4px}
+.rd-res{margin:0;font-size:14px;color:var(--ink-2)}
+.rd-why{border-left:4px solid var(--amarelo);background:var(--surface-2);padding:9px 12px;border-radius:0 10px 10px 0;font-size:13.5px}
+.rd-q{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}
+.rd-q>div{background:var(--surface-2);border-radius:10px;padding:9px 11px}
+.rd-q small{display:block;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;margin-bottom:2px}
+.rd-tags{display:flex;gap:6px;flex-wrap:wrap}
+.rd-tags span{font-size:12px;font-weight:700;color:var(--azul-ink);background:var(--azul-soft);border-radius:999px;padding:2px 10px}
+.rd-prev{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto}
+.rd-prev-i{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.rd-prev-i.off{background:var(--surface-2)}
+.rd-prev-i b{display:block;font-size:14px}
+.rd-prev-i small{display:block;color:var(--muted);font-size:12.5px}
+@media(max-width:700px){.rd-q{grid-template-columns:1fr}.rd-grid{grid-template-columns:1fr}.rd-adm{margin-left:0}}
 </style>
 </head>
 <body>
@@ -609,7 +639,7 @@ const NATMAP=Object.fromEntries(NAT.map(x=>[x.id,x]));
 const ETAPAS=['Em execução','Concluído','Cancelado'];
 /* etapas antigas (Prospecção, Em análise, Aprovado, Contratado) passam a ser lidas como Em execução, sem apagar nada */
 const etapaN=e=>e==='Concluído'||e==='Cancelado'?e:'Em execução';
-const VERSAO='2.1';
+const VERSAO='2.2';
 const GAT={assinatura:'a assinatura',inicio:'o início do evento',fim:'o término do evento'};
 const CORES=['#465EFF','#1597B5','#7C8AFF','#2F43D9','#0E7490','#5B6BD6'];
 function natOptions(sel){
@@ -641,7 +671,7 @@ function migrarDadosV2(st){
   c.versaoDados=2;return res;
 }
 function blank(){const y=new Date().getFullYear();return{versao:1,exemplo:false,usuario:'u1',anoAtivo:y,config:configPadrao(),
-  equipe:[{id:'u1',nome:'Gestor(a) da área',papel:'gestor'}],orcamento:[],projetos:[]};}
+  equipe:[{id:'u1',nome:'Gestor(a) da área',papel:'gestor'}],orcamento:[],projetos:[],radar:[]};}
 function novoProjeto(o){return Object.assign({id:uid(),nome:'',ano:2026,etapa:'Em execução',descricao:'',localidades:[],responsaveis:[],demandante:'Marketing',
   datas:{assinatura:'',inicio:'',fim:''},rubricas:[],progresso:0,pendencias:[],indicadores:null,
   criadoEm:'2026-03-02',criadoPor:'u1',historico:[]},o);}
@@ -691,7 +721,8 @@ function migrate(s){
   if(!s.equipe.length)s.equipe=[{id:'u1',nome:'Gestor(a) da área',papel:'gestor'}];
   if(!s.equipe.some(u=>u.id===s.usuario))s.usuario=s.equipe[0].id;
   if(!s.anoAtivo)s.anoAtivo=new Date().getFullYear();
-  s.equipe.forEach(u=>{if(!['admin','gestor','analista'].includes(u.papel))u.papel='analista';});
+  s.equipe.forEach(u=>{if(!['admin','gestor','analista','brindes'].includes(u.papel))u.papel='analista';});
+  if(!Array.isArray(s.radar))s.radar=[];
   s.projetos.forEach(p=>{
     if(p.pequenaDespesa){(p.rubricas||[]).forEach(r=>{r.pd=true;if(!r.periodo)r.periodo=p.mesPD||(p.datas&&p.datas.inicio||'').slice(0,7);});}
     delete p.pequenaDespesa;delete p.mesPD;
@@ -707,8 +738,9 @@ const ativo=p=>p.etapa!=='Cancelado';
 const user=()=>S.equipe.find(u=>u.id===S.usuario)||S.equipe[0];
 const isGestor=()=>['gestor','admin'].includes(user()?.papel);
 const isAdmin=()=>user()?.papel==='admin';
-const PAPEL={admin:'Administrador',gestor:'Gestão',analista:'Analista'};
-const equipeTrab=()=>S.equipe.filter(u=>u.papel!=='admin');
+const PAPEL={admin:'Administrador',gestor:'Gestão',analista:'Analista',brindes:'Só brindes'};
+const BR_NIV={'':'sem acesso',operador:'operador',gestor:'gestor de brindes'};
+const equipeTrab=()=>S.equipe.filter(u=>!['admin','brindes'].includes(u.papel));
 const nome=id=>S.equipe.find(u=>u.id===id)?.nome||'Pessoa removida';
 const ini=nm=>String(nm).split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const corPessoa=id=>CORES[Math.max(0,S.equipe.findIndex(u=>u.id===id))%CORES.length];
@@ -791,7 +823,7 @@ const UI={view:'painel',f:{q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- estrutura ---------- */
-const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Calendário'},{id:'relatorios',t:'Relatórios'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
+const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Calendário'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
 function subtitulo(){
   const g=isGestor(),u=user();
   return({painel:g?`Olá, ${u.nome.split(' ')[0]}. Visão de gestão de toda a carteira.`:`Olá, ${u.nome.split(' ')[0]}. Seus projetos e pendências.`,
@@ -801,6 +833,7 @@ function subtitulo(){
     indicadores:'Resultados de público, empregos e redes depois do evento.',
     calendario:'Eventos e pendências no mês.',
     relatorios:'Comparativos, gráficos e exportação.',
+    radar:'Cases, notícias e artigos de marketing e marca, selecionados pela gestão.',
     orcamento:g?'Lançamento anual e ajustes do orçamento total.':'Consulta do orçamento total. Só a gestão faz alterações.',
     config:'Equipe, categorias, regras de pendência e cópia de segurança.',
     sistema:'Notas da versão, backups, log de alterações e administração.'})[UI.view];
@@ -808,12 +841,14 @@ function subtitulo(){
 const VIEW_FN={};
 function render(){
   if(CLOUD&&!started){authScreen(AUTH.mode);return;}
+  if(S&&!Array.isArray(S.radar))S.radar=[];
   const g=isGestor();
   if(UI.view==='config'&&!g)UI.view='painel';
   const base=projAno().filter(p=>g||mine(p));
   const counts={acompanhamento:base.filter(p=>saude(p).k==='bad').length,indicadores:base.filter(p=>indDevido(p)&&!indPreenchido(p)).length};
-  const nav=VIEWS.map(v=>v.sep?'<div class="nav-sep"></div>':(v.gestor&&!g)?'':
+  let nav=VIEWS.map(v=>v.sep?'<div class="nav-sep"></div>':(v.gestor&&!g)?'':
     `<button data-act="go" data-v="${v.id}"${UI.view===v.id?' aria-current="page"':''}><span>${v.id==='novo'&&UI.form&&UI.form.id?'Editar projeto':v.t}</span>${counts[v.id]?`<span class="count" title="${v.id==='acompanhamento'?'Projetos com pendência atrasada':'Indicadores a preencher'}">${counts[v.id]}</span>`:''}</button>`).join('');
+  if(CLOUD){const bn=brPend();nav+=`<a href="brindes.html#painel" title="Pedidos e estoque de brindes"><span>Brindes</span>${bn?`<span class="count" title="Pedidos de brindes aguardando">${bn}</span>`:'<span aria-hidden="true">↗</span>'}</a>`;}
   const vt=VIEWS.find(v=>v.id===UI.view);
   const u=user();
   $('#app').innerHTML=`<div class="app">
@@ -851,6 +886,17 @@ function ribbon(){
 }
 
 /* ---------- painel ---------- */
+/* Pedidos de brindes que esperam a pessoa logada. Gestão vê novos e a entregar; operação vê só a entregar */
+function brPend(){
+  if(!CLOUD||!SIS.brPed)return 0;const u=user();
+  const gestao=isGestor()||u?.brindes==='gestor',oper=u?.brindes==='operador';
+  return gestao?SIS.brPed.novos+SIS.brPed.aceitos:oper?SIS.brPed.aceitos:0;
+}
+function brindesCard(){
+  const n=brPend();if(!n)return '';const u=user(),gestao=isGestor()||u?.brindes==='gestor',b=SIS.brPed;
+  const linhas=gestao?[b.novos?`<b>${b.novos}</b> pedido${b.novos>1?'s':''} novo${b.novos>1?'s':''} para analisar`:'',b.aceitos?`<b>${b.aceitos}</b> aceito${b.aceitos>1?'s':''} aguardando entrega`:''].filter(Boolean):[`<b>${b.aceitos}</b> pedido${b.aceitos>1?'s':''} de brindes para entregar`];
+  return `<a class="card mt" href="brindes.html#painel" style="display:flex;justify-content:space-between;align-items:center;gap:14px;text-decoration:none;color:inherit;border-left:5px solid var(--amarelo)"><span><b>Brindes</b><br>${linhas.join(' · ')}</span><span class="btn sm primary">Abrir painel de brindes ↗</span></a>`;
+}
 VIEW_FN.painel=function(){
   const g=isGestor(),all=projAno(),base=g?all:all.filter(mine),hj=today();
   const andamento=base.filter(p=>!['Concluído','Cancelado'].includes(p.etapa));
@@ -873,6 +919,7 @@ VIEW_FN.painel=function(){
     <div><div class="l">Pendências atrasadas</div><div class="v num" style="${atras?'color:var(--bad)':''}">${atras}</div><div class="s">${prox} nos próximos 30 dias</div></div>
     <div><div class="l">Indicadores a preencher</div><div class="v num" style="${indP?'color:var(--warn)':''}">${indP}</div><div class="s">${indP?'<button class="link" data-act="go" data-v="indicadores">Preencher agora</button>':'Tudo em dia'}</div></div>
   </div>
+  ${brindesCard()}
   <div class="grid g2">
     <div class="card"><h2>Próximas pendências<button class="link" data-act="go" data-v="acompanhamento">Ver acompanhamento</button></h2>
       ${pendShow.length?pendShow.map(({p,x})=>{const d=diffDays(hj,x.data);const k=d<0?'late':d<=7?'soon':'';const s=d<0?pill('bad','Atrasada'):d===0?pill('warn','Hoje'):d<=7?pill('warn',`${d} dia${d>1?'s':''}`):pill('neutral',`${d} dias`);
@@ -886,7 +933,7 @@ VIEW_FN.painel=function(){
   <div class="grid g2 mt">
     <div class="card"><h2>Por natureza da verba<small>${g?'carteira':'seus projetos'} ${S.anoAtivo}</small></h2>${hbars(NAT.map(x=>({label:x.nome,v:pn[x.id],c:x.cor})),{total:totBase})}</div>
     ${side}
-  </div>`;
+  </div>${radarPainel()}`;
 };
 
 /* ---------- projetos ---------- */
@@ -990,6 +1037,7 @@ function drawerHTML(p){
   </aside></div>`;
 }
 function modalHTML(m){
+  if(m.type&&String(m.type).startsWith('rd-'))return modalRadar(m);
   if(['novidades','migracao','restaurar'].includes(m.type))return modalSistema(m);
   if(m.type==='import'){const d=UI.importData||{projetos:[],orcamento:[],equipe:[]};
     const pessoas=[...new Set((d.equipe||[]).map(u=>u.nome))];
@@ -1315,7 +1363,8 @@ function cloudDocs(){
   const o={};
   S.projetos.forEach(p=>o['projetos/'+p.id]=p);
   S.orcamento.forEach(x=>o['orcamento/'+x.id]=x);
-  S.equipe.forEach(u=>o['equipe/'+u.id]={nome:u.nome,papel:u.papel,usuario:u.usuario||loginDe(u.id)});
+  S.equipe.forEach(u=>o['equipe/'+u.id]=Object.assign({nome:u.nome,papel:u.papel,usuario:u.usuario||loginDe(u.id)},u.brindes?{brindes:u.brindes}:{}));
+  (S.radar||[]).forEach(x=>o['radar/'+x.id]=x);
   o['config/geral']=cfgGeral(S.config);
   if(S.config.logo)o['config/logo']={src:S.config.logo};
   return o;
@@ -1342,7 +1391,8 @@ function stateFromRemote(){
   const keys=pre=>Object.keys(remote).filter(k=>k.startsWith(pre)).sort();
   S.projetos=keys('projetos/').map(k=>normProj(clone(remote[k]),k.slice(9)));
   S.orcamento=keys('orcamento/').map(k=>Object.assign(clone(remote[k]),{id:k.slice(10)}));
-  S.equipe=keys('equipe/').map(k=>({id:k.slice(7),nome:remote[k].nome||k.slice(7),papel:['admin','gestor'].includes(remote[k].papel)?remote[k].papel:'analista',usuario:remote[k].usuario||loginDe(k.slice(7))})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  S.radar=keys('radar/').map(k=>Object.assign(clone(remote[k]),{id:k.slice(6)}));
+  S.equipe=keys('equipe/').map(k=>({id:k.slice(7),nome:remote[k].nome||k.slice(7),papel:['admin','gestor','brindes'].includes(remote[k].papel)?remote[k].papel:'analista',brindes:['gestor','operador'].includes(remote[k].brindes)?remote[k].brindes:'',usuario:remote[k].usuario||loginDe(k.slice(7))})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const rg=remote['config/geral'];
   S.config=Object.assign(configPadrao(),rg?clone(rg):{});
   S.config.versaoDados=rg?(rg.versaoDados||1):2;
@@ -1353,8 +1403,8 @@ function stateFromRemote(){
 function busy(){const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select')&&!a.matches('[data-ano],[type=range],[type=checkbox]'));}
 function scheduleRender(){if(busy()){renderPending=true;return;}renderPending=false;render();}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(renderPending&&!busy())scheduleRender();},200));
-function blankCloud(email){return{versao:1,exemplo:false,usuario:email,anoAtivo:prefs().ano||new Date().getFullYear(),config:configPadrao(),equipe:[],orcamento:[],projetos:[]};}
-function stopCloud(){unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];started=false;}
+function blankCloud(email){return{versao:1,exemplo:false,usuario:email,anoAtivo:prefs().ano||new Date().getFullYear(),config:configPadrao(),equipe:[],orcamento:[],projetos:[],radar:[]};}
+function stopCloud(){unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];started=false;SIS.brPed=null;}
 function startCloud(){
   const{F,db}=FBX;stopCloud();synced={};remote={};loaded=new Set();
   ['projetos','orcamento','equipe','config'].forEach(name=>{
@@ -1373,6 +1423,19 @@ function startCloud(){
       if(err&&err.code==='permission-denied'){stopCloud();authScreen('semacesso');}
       else toast('Conexão instável. As alterações serão sincronizadas quando a conexão voltar.');}));
   });
+  /* Radar (2.2): leitura à parte, para que regras antigas não bloqueiem o resto do sistema */
+  unsubs.push(F.onSnapshot(F.collection(db,'radar'),snap=>{
+    Object.keys(remote).forEach(k=>{if(k.startsWith('radar/'))delete remote[k];});
+    snap.docs.forEach(d=>{remote['radar/'+d.id]=d.data();});
+    SIS.radarSemRegra=false;
+    if(started){stateFromRemote();scheduleRender();}
+  },err=>{console.warn('radar',err);if(err&&err.code==='permission-denied'){SIS.radarSemRegra=true;SIS.regras='desatualizadas';if(started)scheduleRender();}}));
+  /* Brindes (2.2): só para contar pedidos no Painel. Falta de permissão é normal para quem não tem acesso a brindes */
+  unsubs.push(F.onSnapshot(F.collection(db,'brindes_pedidos'),snap=>{
+    const l=snap.docs.map(d=>d.data());
+    SIS.brPed={novos:l.filter(p=>p.status==='novo').length,aceitos:l.filter(p=>p.status==='aceito').length};SIS.brSem=false;
+    if(started)scheduleRender();
+  },err=>{SIS.brPed=null;SIS.brSem=true;}));
 }
 
 /* ---------- telas de acesso: usuário e senha criados pela gestão, sem e-mail ---------- */
@@ -1391,6 +1454,7 @@ function authScreen(mode,msg){
       <p class="hint" style="margin:14px 0 0">Esqueceu a senha ou ainda não tem usuário? Fale com a gestão.</p>`},
     setup:{h:'Configuração inicial',p:'Este é o primeiro acesso ao sistema. Crie o usuário da gestão, que vai cadastrar o restante da equipe. Esta tela só aparece uma vez.',b:`${fld('nome','Seu nome','text')}${fld('usuario','Usuário (ex.: paulo.souza)','text','','username')}${fld('senha2','Senha (mínimo de 6 caracteres)','password','','new-password')}${fld('senha3','Repita a senha','password','','new-password')}<button class="btn primary" data-act="au-setup">Criar acesso da gestão</button>`},
     semacesso:{h:'Acesso desativado',p:`O usuário ${us} não faz mais parte da equipe. Fale com a gestão.`,b:`<button class="btn primary" data-act="au-sair">Voltar</button>`},
+    sobrindes:{h:'Área de brindes',p:`O usuário ${us} tem acesso apenas ao painel de brindes.`,b:`<a class="btn primary" href="brindes.html#painel" style="text-decoration:none;display:inline-block;text-align:center">Abrir o painel de brindes</a><button class="btn" data-act="au-sair" style="margin-top:8px">Sair</button>`},
     erro:{h:'Não foi possível conectar',p:esc(AUTH.msg),b:'<button class="btn primary" data-act="au-reload">Recarregar</button>'}
   }[mode];
   $('#app').innerHTML=`<div class="auth">${L?`<img class="auth-logo" src="${L}" alt="BB Asset">`:''}<div class="auth-card"><h1>${T.h}</h1><p>${T.p}</p>${AUTH.err?`<div class="err" role="alert">${esc(AUTH.err)}</div>`:''}${T.b}</div><div class="auth-foot">Promoção e patrocínio, marketing BB Asset</div></div>`;
@@ -1417,7 +1481,7 @@ async function onAuth(u){
   }
   const email=u.email.toLowerCase();AUTH.email=email;
   authScreen('carregando');
-  try{const snap=await FBX.F.getDoc(FBX.F.doc(FBX.db,'equipe',email));if(!snap.exists())return authScreen('semacesso');}
+  try{const snap=await FBX.F.getDoc(FBX.F.doc(FBX.db,'equipe',email));if(!snap.exists())return authScreen('semacesso');if((snap.data()||{}).papel==='brindes')return authScreen('sobrindes');}
   catch(e){return e&&e.code==='permission-denied'?authScreen('semacesso'):authScreen('erro','Não foi possível ler os dados. Verifique a conexão e se as regras do Firestore foram publicadas.');}
   S=blankCloud(email);startCloud();
 }
@@ -1697,13 +1761,14 @@ VIEW_FN.orcamento=function(){
 VIEW_FN.config=function(){
   const c=S.config;
   return `<div class="grid g2">
-  <div class="card"><h2>Equipe e perfis</h2><p class="hint" style="margin:-6px 0 12px">Gestão vê toda a carteira, lança orçamento e altera configurações. Analistas cadastram e acompanham projetos.${CLOUD?' Você cria o usuário e a senha inicial de cada pessoa. Ela pode trocar a senha depois, em Minha senha.':''}</p>
+  <div class="card"><h2>Equipe e perfis</h2><p class="hint" style="margin:-6px 0 12px">Gestão vê toda a carteira, lança orçamento e altera configurações. Analistas cadastram e acompanham projetos.${CLOUD?' Você cria o usuário e a senha inicial de cada pessoa. Ela pode trocar a senha depois, em Minha senha. Perfil Só brindes: a pessoa não vê projetos e entra apenas no painel de brindes (ex.: estagiário). Em Brindes, o operador separa e entrega pedidos e conta o estoque; o gestor de brindes também aceita pedidos e cadastra itens.':''}</p>
     ${[...S.equipe].sort((a,b)=>(b.papel==='admin')-(a.papel==='admin')).map(u=>{const adm=u.papel==='admin',eu=u.id===S.usuario;
-      return `<div class="row" style="margin-bottom:8px;flex-wrap:nowrap"><span class="avatar" style="background:${adm?'#141A3C':corPessoa(u.id)}">${esc(ini(u.nome))}</span><div style="flex:1;min-width:0"><input type="text" value="${esc(u.nome)}" data-eq="${esc(u.id)}" data-eqf="nome" aria-label="Nome" ${adm&&!eu?'disabled':''}>${CLOUD?`<div class="hint" style="margin-top:2px">Usuário: <b>${esc(u.usuario||loginDe(u.id))}</b>${eu?' (você)':''} <button class="link" style="font-size:12.5px;margin-left:6px" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></div>`:''}</div>
-      ${adm?'<span class="pill pd" title="Perfil fixo: não pode ser alterado nem removido" style="white-space:nowrap">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" style="width:auto" aria-label="Perfil" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil, para não perder o acesso"':''}>${opt('gestor','Gestão',u.papel)}${opt('analista','Analista',u.papel)}</select>`}
+      return `<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><span class="avatar" style="background:${adm?'#141A3C':corPessoa(u.id)}">${esc(ini(u.nome))}</span><div style="flex:1 1 180px;min-width:0"><input type="text" value="${esc(u.nome)}" data-eq="${esc(u.id)}" data-eqf="nome" aria-label="Nome" ${adm&&!eu?'disabled':''}>${CLOUD?`<div class="hint" style="margin-top:2px">Usuário: <b>${esc(u.usuario||loginDe(u.id))}</b>${eu?' (você)':''} <button class="link" style="font-size:12.5px;margin-left:6px" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></div>`:''}</div>
+      ${adm?'<span class="pill pd" title="Perfil fixo: não pode ser alterado nem removido" style="white-space:nowrap">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" style="width:auto" aria-label="Perfil" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil, para não perder o acesso"':''}>${opt('gestor','Gestão',u.papel)}${opt('analista','Analista',u.papel)}${CLOUD||u.papel==='brindes'?opt('brindes','Só brindes',u.papel):''}</select>`}
+      ${CLOUD?(adm||u.papel==='gestor'?'<span class="hint" title="Gestão e administrador têm acesso total a brindes" style="white-space:nowrap">Brindes: total</span>':`<select data-eq="${esc(u.id)}" data-eqf="brindes" style="width:auto" aria-label="Acesso a brindes">${u.papel==='brindes'?'':opt('','Brindes: sem acesso',u.brindes||'')}${opt('operador','Brindes: operador',u.brindes||'')}${opt('gestor','Brindes: gestor',u.brindes||'')}</select>`):''}
       <button class="icon-btn" data-act="eq-del" data-id="${esc(u.id)}" ${adm||S.equipe.length<2||(CLOUD&&eu)?'disabled':''} aria-label="Remover pessoa">×</button></div>`;}).join('')}
     ${CLOUD?`<p class="hint" style="margin:6px 0 0">Ninguém altera o próprio perfil nem remove o próprio acesso. ${adminInfo()?'O administrador do sistema tem perfil fixo.':'Crie um administrador com perfil fixo em <button class="link" data-act="sis-go" data-tab="admin" style="font-size:12.5px">Sistema > Administração</button>.'}</p>`:''}
-    <div class="row" style="margin-top:12px"><input type="text" id="eq-nome" placeholder="Nome da pessoa" style="flex:1 1 160px;width:auto">${CLOUD?'<input type="text" id="eq-login" placeholder="Usuário (ex.: ana.lima)" autocapitalize="none" spellcheck="false" style="flex:1 1 150px;width:auto"><input type="password" id="eq-senha" placeholder="Senha inicial" autocomplete="new-password" style="flex:1 1 130px;width:auto">':''}<select id="eq-papel" style="width:auto">${opt('analista','Analista','analista')}${opt('gestor','Gestão','')}</select><button class="btn sm primary" data-act="eq-add">Adicionar</button></div></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="eq-nome" placeholder="Nome da pessoa" style="flex:1 1 160px;width:auto">${CLOUD?'<input type="text" id="eq-login" placeholder="Usuário (ex.: ana.lima)" autocapitalize="none" spellcheck="false" style="flex:1 1 150px;width:auto"><input type="password" id="eq-senha" placeholder="Senha inicial" autocomplete="new-password" style="flex:1 1 130px;width:auto">':''}<select id="eq-papel" style="width:auto">${opt('analista','Analista','analista')}${opt('gestor','Gestão','')}${CLOUD?opt('brindes','Só brindes',''):''}</select>${CLOUD?`<select id="eq-brindes" style="width:auto" aria-label="Acesso a brindes">${opt('','Brindes: sem acesso','')}${opt('operador','Brindes: operador','')}${opt('gestor','Brindes: gestor','')}</select>`:''}<button class="btn sm primary" data-act="eq-add">Adicionar</button></div></div>
   <div class="card"><h2>Áreas demandantes</h2><p class="hint" style="margin:-6px 0 12px">Aparecem no cadastro de projetos. Novas áreas também podem ser criadas direto no cadastro.</p>
     <div class="chips">${c.demandantes.map((d,i)=>`<span class="chip" style="cursor:default;padding:5px 6px 5px 13px">${esc(d)}<button class="icon-btn" style="width:24px;height:24px;font-size:15px" data-act="dem-del" data-i="${i}" aria-label="Remover ${esc(d)}">×</button></span>`).join('')}</div>
     <div class="row" style="margin-top:12px"><input type="text" id="dem-add" placeholder="Nova área demandante" style="flex:1;width:auto"><button class="btn sm primary" data-act="dem-add">Adicionar</button></div></div>
@@ -1922,6 +1987,13 @@ async function gerarPPT(){
    SISTEMA: notas da versão, log de alterações, backups e administração
    ===================================================================== */
 const NOTAS=[
+  {v:'2.2',data:'25/11/2026',titulo:'Radar de marketing e área de brindes',itens:[
+    'Nova aba Radar: cases, notícias e artigos de marketing e marca, com resumo em português e link para o original. A gestão publica itens um a um ou importa o pacote semanal, conferindo cada item antes.',
+    'Cases iniciais já conferidos nas fontes, que a gestão pode carregar com um clique. Os itens do Radar entram nos backups.',
+    'Novo perfil Só brindes, para quem deve entrar apenas no painel de brindes (por exemplo, estagiários), sem ver projetos. Em Configurações, cada pessoa pode ter acesso a brindes como operador ou gestor de brindes.',
+    'Nova página brindes.html: formulário aberto, sem login, para pedir brindes, e painel logado com pedidos, estoque, inventário, movimentações e relatórios por área.',
+    'As regras do Firestore ganharam a parte de brindes e do Radar. Tudo o que já existia continua igual.',
+    'Nenhum dado existente foi alterado. Esta versão não precisa de ajuste de dados.']},
   {v:'2.1',data:'18/11/2026',titulo:'Indicadores: opção Não se aplica',itens:[
     'Na tela de indicadores, cada grupo (Público, Geração de empregos, Redes sociais, Visibilidade e negócios) pode ser marcado como Não se aplica.',
     'O grupo marcado sai das médias da carteira, dos totais de resultado e do relatório em PowerPoint. Os demais grupos do evento continuam valendo.',
@@ -1991,7 +2063,8 @@ function descreverOp(op){
   if(col==='orcamento')return{tipo:'Orçamento',acao,alvo:`${TIPO_ORC[x.tipo]||'Lançamento'} ${x.ano||''}`.trim(),detalhe:`${brl(x.valor)}${x.obs?': '+x.obs:''}`};
   if(col==='equipe'){
     let det=`${PAPEL[x.papel]||x.papel}, usuário ${x.usuario||loginDe(id)}`;
-    if(acao==='alterou'){const m=[];if(antes.nome!==obj.nome)m.push(`nome: ${antes.nome} → ${obj.nome}`);if(antes.papel!==obj.papel)m.push(`perfil: ${PAPEL[antes.papel]} → ${PAPEL[obj.papel]}`);if(!m.length)return null;det=m.join('; ');}
+    if(x.brindes)det+=`, brindes: ${BR_NIV[x.brindes]}`;
+    if(acao==='alterou'){const m=[];if(antes.nome!==obj.nome)m.push(`nome: ${antes.nome} → ${obj.nome}`);if(antes.papel!==obj.papel)m.push(`perfil: ${PAPEL[antes.papel]} → ${PAPEL[obj.papel]}`);if((antes.brindes||'')!==(obj.brindes||''))m.push(`acesso a brindes: ${BR_NIV[antes.brindes||'']} → ${BR_NIV[obj.brindes||'']}`);if(!m.length)return null;det=m.join('; ');}
     return{tipo:'Equipe',acao,alvo:x.nome||id,detalhe:det};
   }
   if(col==='config'){
@@ -2003,6 +2076,7 @@ function descreverOp(op){
     if((antes.versaoDados||1)!==(obj.versaoDados||1))m.push(`versão dos dados: ${antes.versaoDados||1} → ${obj.versaoDados}`);
     return m.length?{tipo:'Configurações',acao,alvo:'Configurações gerais',detalhe:m.join('; ')}:null;
   }
+  if(col==='radar')return{tipo:'Radar',acao,alvo:x.titulo||id,detalhe:[x.veiculo,x.tipo&&RD_TIPOS[x.tipo]].filter(Boolean).join(', ')};
   return{tipo:'Sistema',acao,alvo:path,detalhe:''};
 }
 const idLog=()=>new Date().toISOString().replace(/[:.]/g,'-')+'-'+uid();
@@ -2033,7 +2107,7 @@ const BK_TAM=400000;
 function dadosBackup(){
   return{sistema:'Promoção e patrocínio, marketing BB Asset',versaoSistema:VERSAO,geradoEm:new Date().toISOString(),geradoPor:S.usuario,anoAtivo:S.anoAtivo,
     config:Object.assign(cfgGeral(S.config),S.config.logo?{logo:S.config.logo}:{}),
-    equipe:S.equipe.map(u=>({id:u.id,nome:u.nome,papel:u.papel,usuario:u.usuario||''})),orcamento:clone(S.orcamento),projetos:clone(S.projetos)};
+    equipe:S.equipe.map(u=>Object.assign({id:u.id,nome:u.nome,papel:u.papel,usuario:u.usuario||''},u.brindes?{brindes:u.brindes}:{})),orcamento:clone(S.orcamento),projetos:clone(S.projetos),radar:clone(S.radar||[])};
 }
 async function salvarBackup(id,tipo,rotulo){
   const{F,db}=FBX;const txt=JSON.stringify(dadosBackup());const n=Math.max(1,Math.ceil(txt.length/BK_TAM));
@@ -2092,6 +2166,7 @@ async function carregarBackups(){
 function aplicarDadosBackup(d){
   S.projetos=(d.projetos||[]).map(p=>normProj(clone(p),p.id));
   S.orcamento=clone(d.orcamento||[]);
+  if(Array.isArray(d.radar))S.radar=clone(d.radar);
   const c=d.config||{};
   if(c.limitePD)S.config.limitePD=c.limitePD;
   if(Array.isArray(c.demandantes))S.config.demandantes=c.demandantes;
@@ -2185,6 +2260,7 @@ function abasBackup(d,rotulo){
     {name:'Orçamento',cols:[{h:'Ano',w:8,t:'ano'},{h:'Data',w:12,t:'date'},{h:'Tipo',w:20},{h:'Valor (R$)',w:18,t:'money'},{h:'Justificativa',w:70,t:'wrap'}],
       rows:[...d.orcamento].sort((a,b)=>(a.ano-b.ano)||String(a.data).localeCompare(b.data)).map(o=>[o.ano,o.data,TIPO_ORC[o.tipo]||o.tipo,o.tipo==='reducao'?-o.valor:o.valor,o.obs||''])},
     {name:'Equipe',cols:[{h:'Nome',w:32},{h:'Usuário',w:24},{h:'Perfil',w:16}],rows:d.equipe.map(u=>[u.nome,u.usuario||loginDe(u.id),PAPEL[u.papel]||u.papel])},
+    ...((d.radar||[]).length?[{name:'Radar',cols:[{h:'Título',w:50,t:'wrap'},{h:'Tipo',w:16},{h:'Veículo',w:28},{h:'Data',w:12},{h:'Link do original',w:50},{h:'Resumo',w:80,t:'wrap'},{h:'Por que importa',w:60,t:'wrap'}],rows:d.radar.map(x=>[x.titulo,RD_TIPOS[x.tipo]||x.tipo,x.veiculo,x.data||'',x.url||'',x.resumo||'',x.porQueImporta||''])}]:[]),
     {name:'Histórico',cols:[{h:'Data e hora',w:17,t:'dt'},{h:'Projeto',w:42},{h:'Pessoa',w:24},{h:'Registro',w:70,t:'wrap'}],
       rows:ps.flatMap(p=>(p.historico||[]).map(h=>[h.em,p.nome,nm(h.por),h.txt])).sort((a,b)=>String(b[0]).localeCompare(String(a[0])))}
   ];
@@ -2275,7 +2351,7 @@ function abasSistema(){
 VIEW_FN.sistema=function(){
   const abas=abasSistema();if(!abas.some(a=>a.k===UI.sis))UI.sis='notas';
   const corpo={notas:sisNotas,backups:CLOUD?sisBackups:sisBackupsLocal,log:sisLog,admin:sisAdmin}[UI.sis]();
-  const aviso=CLOUD&&isGestor()&&SIS.regras==='desatualizadas'?`<div class="err" style="margin-bottom:14px">As regras de segurança do Firestore ainda são da versão anterior. Backups e log de alterações só funcionam depois de publicar as regras novas (arquivo firestore.rules, no console do Firebase, Firestore Database > Regras). Seus dados continuam seguros e o resto do sistema funciona normalmente.</div>`:'';
+  const aviso=CLOUD&&isGestor()&&SIS.regras==='desatualizadas'?`<div class="err" style="margin-bottom:14px">As regras de segurança do Firestore ainda são da versão anterior. Backups, log de alterações, Radar e brindes só funcionam depois de publicar as regras novas (arquivo firestore.rules, no console do Firebase, Firestore Database > Regras). Seus dados continuam seguros e o resto do sistema funciona normalmente.</div>`:'';
   return `${aviso}<div class="seg" style="margin-bottom:16px;display:inline-flex;flex-wrap:wrap">${abas.map(a=>`<button class="${UI.sis===a.k?'on':''}" data-act="sis-tab" data-tab="${a.k}">${a.l}</button>`).join('')}</div>${corpo}`;
 };
 function sisNotas(){
@@ -2345,7 +2421,7 @@ function sisAdmin(){
     <li>Sempre fica ao menos uma pessoa com perfil de gestão.</li>
     <li>Essas travas valem no próprio banco de dados, não só na tela.</li></ul>
     <h3 class="subh">Regras de segurança do Firestore</h3>
-    <p style="margin:0 0 10px">${SIS.regras==='ok'?pill('ok','Atualizadas para a versão 2.0'):SIS.regras==='desatualizadas'?pill('bad','Desatualizadas: publique o arquivo firestore.rules novo'):pill('neutral','Ainda não verificadas')}</p>
+    <p style="margin:0 0 10px">${SIS.regras==='ok'?pill('ok','Atualizadas para a versão 2.2'):SIS.regras==='desatualizadas'?pill('bad','Desatualizadas: publique o arquivo firestore.rules novo'):pill('neutral','Ainda não verificadas')}</p>
     <button class="btn sm" data-act="regras-testar">Verificar agora</button></div>
   </div>
   ${precisaMigrar()?`<div class="card mt"><h2>Ajuste de dados pendente</h2><p style="margin:0 0 12px">A versão ${VERSAO} simplifica etapas e pendências. O ajuste grava um backup antes e não apaga nenhum projeto.</p><button class="btn primary" data-act="mig-abrir">Ver o ajuste</button></div>`:''}`;
@@ -2386,7 +2462,7 @@ const ACT_SIS={
     try{const ok=await criarAdmin(l,s1);if(ok)toast(`Administrador criado. Entre com o usuário ${l} quando for cuidar do sistema.`);}
     catch(e){console.error(e);toast(e&&e.code==='permission-denied'?'Sem permissão: publique as regras novas do Firestore e tente de novo':authMsg(e));}
     SIS.ocupado='';renderView();},
-  'regras-testar':async()=>{const{F,db}=FBX;try{await F.getDocs(F.query(F.collection(db,'log'),F.limit(1)));await F.getDocs(F.collection(db,'backups'));SIS.regras='ok';toast('Regras atualizadas');}catch(e){SIS.regras=e&&e.code==='permission-denied'?'desatualizadas':SIS.regras;toast(SIS.regras==='desatualizadas'?'Regras desatualizadas':'Sem conexão');}renderView();}
+  'regras-testar':async()=>{const{F,db}=FBX;try{await F.getDocs(F.query(F.collection(db,'log'),F.limit(1)));await F.getDocs(F.collection(db,'backups'));await F.getDocs(F.query(F.collection(db,'radar'),F.limit(1)));SIS.regras='ok';SIS.radarSemRegra=false;toast('Regras atualizadas');}catch(e){SIS.regras=e&&e.code==='permission-denied'?'desatualizadas':SIS.regras;toast(SIS.regras==='desatualizadas'?'Regras desatualizadas':'Sem conexão');}renderView();}
 };
 
 /* ---------- ações ---------- */
@@ -2447,6 +2523,7 @@ const ACT={
   'orc-del':t=>{if(!confirm('Excluir este lançamento do orçamento?'))return;S.orcamento=S.orcamento.filter(o=>o.id!==t.dataset.id);persist();render();},
   'eq-add':()=>{const n=$('#eq-nome').value.trim();if(!n){$('#eq-nome').focus();return;}let id=uid();
     const papel=$('#eq-papel').value;
+    let br=CLOUD?(($('#eq-brindes')||{}).value||''):'';if(papel==='brindes'&&!br)br='operador';if(papel==='gestor')br='';
     if(CLOUD){const l=normLogin($('#eq-login').value),sn=$('#eq-senha').value;
       if(!loginValido(l)){toast('Usuário: de 3 a 30 caracteres, só letras minúsculas, números, ponto, hífen ou sublinhado');$('#eq-login').focus();return;}
       if(sn.length<6){toast('A senha inicial precisa ter pelo menos 6 caracteres');$('#eq-senha').focus();return;}
@@ -2454,7 +2531,7 @@ const ACT={
       const bt=$('[data-act="eq-add"]');bt.disabled=true;
       criarLogin(l,sn).then(r=>{
         if(r==='existe'&&!confirm(`O usuário "${l}" já existiu no sistema. Reativar o acesso? A senha continua a antiga; para trocar, use Nova senha.`)){bt.disabled=false;return;}
-        S.equipe.push({id,nome:n,papel,usuario:l});persist();render();toast(`${n} incluído. Passe o usuário ${l} e a senha inicial para a pessoa.`);
+        S.equipe.push(Object.assign({id,nome:n,papel,usuario:l},br?{brindes:br}:{}));persist();render();toast(`${n} incluído. Passe o usuário ${l} e a senha inicial para a pessoa.`);
       }).catch(e=>{bt.disabled=false;toast(authMsg(e));});
       return;}
     S.equipe.push({id,nome:n,papel});persist();render();toast('Pessoa adicionada');},
@@ -2530,7 +2607,10 @@ function onField(e){
     if(ds.eqf==='papel'&&CLOUD&&u.id===S.usuario){t.value=u.papel;toast('Ninguém altera o próprio perfil, para não perder o acesso');return;}
     if(ds.eqf==='papel'&&t.value!=='gestor'&&!S.equipe.some(x=>['gestor','admin'].includes(x.papel)&&x.id!==u.id)){toast('Mantenha ao menos uma pessoa com perfil de gestão');t.value='gestor';return;}
     if(ds.eqf==='nome'&&u.papel==='admin'&&u.id!==S.usuario){t.value=u.nome;return;}
-    u[ds.eqf]=ds.eqf==='nome'?(t.value.trim()||u.nome):t.value;persist();render();return;}
+    if(ds.eqf==='brindes'&&u.papel==='brindes'&&!t.value){t.value=u.brindes||'operador';toast('Quem tem o perfil Só brindes precisa de um nível de acesso');return;}
+    u[ds.eqf]=ds.eqf==='nome'?(t.value.trim()||u.nome):t.value;
+    if(ds.eqf==='papel'){if(t.value==='brindes'&&!u.brindes)u.brindes='operador';if(t.value==='gestor')u.brindes='';}
+    persist();render();return;}
   if(ds.pp!==undefined&&e.type==='change'){const r=S.config.pendPadrao[+ds.pp];r[ds.ppf]=ds.ppf==='dias'?Math.max(0,+t.value||0):t.value;persist();return;}
 }
 document.addEventListener('input',onField);
@@ -2551,6 +2631,209 @@ $('#logo-file').addEventListener('change',e=>{const f=e.target.files[0];e.target
   rd.readAsDataURL(f);});
 
 /* ---------- início ---------- */
+/* ---------- Radar: cases, notícias e artigos selecionados pela gestão (versão 2.2) ---------- */
+const RD_TIPOS={case:'Case',noticia:'Notícia',artigo:'Artigo acadêmico'};
+const RD_IDI={pt:'Português',en:'Inglês',es:'Espanhol',fr:'Francês',outro:'Outro idioma'};
+const RD={f:{tipo:'',q:''}};
+const urlOk=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
+const urlChave=u=>String(u||'').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[#?].*$/,'').replace(/\/+$/,'');
+const rdTxt=(v,n)=>String(v==null?'':v).trim().slice(0,n);
+const rdPalavras=s=>String(s||'').split(/\s+/).filter(Boolean).length;
+function normRadar(x,id){
+  x=x||{};
+  const tags=(Array.isArray(x.tags)?x.tags:String(x.tags||'').split(',')).map(t=>rdTxt(t,30)).filter(Boolean).slice(0,6);
+  const extras=(Array.isArray(x.extras)?x.extras:[]).map(e=>({t:rdTxt(e&&e.t,120),u:rdTxt(e&&e.u,400)})).filter(e=>e.t&&urlOk(e.u)).slice(0,4);
+  return{id:id||x.id||uid(),tipo:RD_TIPOS[x.tipo]?x.tipo:'noticia',titulo:rdTxt(x.titulo,200),tituloOriginal:rdTxt(x.tituloOriginal,250),veiculo:rdTxt(x.veiculo,120),url:rdTxt(x.url,400),
+    idioma:RD_IDI[x.idioma]?x.idioma:'pt',pais:rdTxt(x.pais,40),data:rdTxt(x.data,10),autores:rdTxt(x.autores,200),resumo:rdTxt(x.resumo,1500),porQueImporta:rdTxt(x.porQueImporta,600),
+    trechoOriginal:rdTxt(x.trechoOriginal,200),trechoPt:rdTxt(x.trechoPt,200),tags,extras,
+    publicadoEm:x.publicadoEm||new Date().toISOString(),publicadoPor:x.publicadoPor||S.usuario};
+}
+function rdProblemas(x){
+  const p=[];
+  if(!x.titulo)p.push('sem título');
+  if(!x.resumo)p.push('sem resumo');
+  if(!urlOk(x.url))p.push('link do original ausente ou inválido');
+  if(x.trechoOriginal&&rdPalavras(x.trechoOriginal)>=15)p.push('trecho original com 15 palavras ou mais (use no máximo 14)');
+  if(x.trechoOriginal&&!x.trechoPt)p.push('trecho original sem tradução');
+  return p;
+}
+const rdData=s=>{s=String(s||'');if(/^\d{4}-\d{2}-\d{2}$/.test(s))return fd(s);if(/^\d{4}-\d{2}$/.test(s))return MES3[+s.slice(5)-1]+'/'+s.slice(0,4);return s;};
+
+/* Cases iniciais: todos conferidos nas fontes indicadas; os textos são resumos próprios */
+const RADAR_SEED=[
+ {id:'seed-dove',tipo:'case',titulo:'Dove Real Beauty Sketches: um filme sobre como as mulheres se enxergam',tituloOriginal:'Real Beauty Sketches',veiculo:'Ogilvy',
+  url:'https://www.ogilvy.com/work/real-beauty-sketches',idioma:'en',pais:'',data:'2013',
+  resumo:'A Dove lançou a Campanha pela Beleza Real em 2004, e em abril de 2013 publicou o filme Real Beauty Sketches. Nele, as mulheres descrevem a si mesmas a um retratista, e uma pessoa desconhecida descreve cada uma delas. Os dois desenhos são comparados, e o contraste mostra que elas se veem de forma mais severa do que os outros. A página da agência Ogilvy apresenta o trabalho como um exemplo de como uma única percepção do público pode virar uma grande ideia e uma história de marca capaz de mexer com a cultura.',
+  porQueImporta:'A ideia nasce de uma descoberta sobre o público e não de um atributo do produto. É um exemplo de posicionamento ancorado em algo que a audiência valoriza, útil para pensar a identidade da BB Asset em relação ao Banco do Brasil.',
+  trechoOriginal:'one of the most-viewed advertisements of all-time',trechoPt:'um dos anúncios mais vistos de todos os tempos',tags:['posicionamento','propósito','vídeo'],
+  extras:[{t:'Verbete sobre o filme (Wikipédia, em inglês)',u:'https://en.wikipedia.org/wiki/Dove_Real_Beauty_Sketches'}]},
+ {id:'seed-oldspice',tipo:'case',titulo:'Old Spice: como uma marca antiga voltou a ser assunto entre os jovens',tituloOriginal:'World’s best ads ever #4: Old Spice returns with ‘The Man Your Man Could Smell Like’',veiculo:'The Drum',
+  url:'https://www.thedrum.com/news/2022/06/14/world-s-best-ads-ever-4-old-spice-ignites-comeback-with-the-man-your-man-could-smell',idioma:'en',pais:'Reino Unido',data:'2022',
+  resumo:'Segundo relatos citados pela The Drum, a Old Spice, da P&G, corria o risco de ser vendida se não mostrasse potencial de crescimento. Em 2010, a agência Wieden+Kennedy lançou a campanha Smell Like a Man, Man, com o filme The Man Your Man Could Smell Like. O filme levou o Grand Prix de Filme em Cannes e, em meados de 2010, oito dos 11 vídeos mais populares do YouTube eram da campanha. Na sequência, o ator respondeu a fãs com vídeos personalizados: foram 186 respostas gravadas em dois dias e meio, segundo a inscrição da campanha no Cannes Lions.',
+  porQueImporta:'Reposicionar uma marca tradicional não exigiu trocar o produto: mudaram o tom e as pessoas com quem a marca fala, incluindo quem compra. Também mostra o valor de dar continuidade a uma ideia forte com interação direta com o público.',
+  trechoOriginal:'reportedly on the chopping block at Procter & Gamble',trechoPt:'segundo relatos, estava na mira de corte da Procter & Gamble',tags:['reposicionamento','vídeo','redes sociais'],
+  extras:[{t:'Inscrição no Cannes Lions',u:'https://www.lovethework.com/work-awards/campaigns/old-spice-266468'}]},
+ {id:'seed-redbull',tipo:'case',titulo:'Red Bull Stratos: o patrocínio que virou produção de mídia',tituloOriginal:'What Red Bull Can Teach Content Marketers',veiculo:'Digiday',
+  url:'https://digiday.com/marketing/what-red-bull-can-teach-content-marketers/',idioma:'en',pais:'EUA',data:'2012-10',
+  resumo:'Em outubro de 2012, a Red Bull apoiou o salto de Felix Baumgartner da beira do espaço, o projeto Stratos. A Digiday contabilizou 366 milhões de visualizações do conteúdo só no YouTube e usou o episódio para mostrar como a Red Bull funciona como uma empresa de mídia. O texto também alerta que muitas marcas não aproveitam bem seus eventos porque não tratam o conteúdo como objetivo final.',
+  porQueImporta:'O patrocínio rende mais quando o conteúdo é planejado desde o início, e não só a exposição do logotipo. A pergunta vale para cada projeto: que conteúdo próprio sai deste evento?',
+  trechoOriginal:'They’re the Apple of content marketing.',trechoPt:'Eles são a Apple do marketing de conteúdo.',tags:['patrocínio','conteúdo','ativação']},
+ {id:'seed-nubank',tipo:'noticia',titulo:'Nubank investe em patrocínio esportivo para construir marca fora do Brasil',tituloOriginal:'Nubank invests in global brand presence to support international expansion',veiculo:'Nubank (comunicado oficial)',
+  url:'https://international.nubank.com.br/company/nubank-invests-in-global-brand-presence-to-support-international-expansion/',idioma:'en',pais:'Brasil',data:'2026-03-11',
+  resumo:'Em março de 2026, a Nubank informou que está investindo em presença global de marca. Segundo o comunicado, os exemplos mais claros são as parcerias com o Inter Miami CF e com a equipe Mercedes-AMG PETRONAS de Fórmula 1, que buscam construir conexão e reconhecimento da marca entre clientes atuais e potenciais, em mercados competitivos como os Estados Unidos. A própria empresa afirma já ter sido reconhecida como a marca bancária mais forte do Brasil.',
+  porQueImporta:'Um concorrente do setor financeiro usa patrocínio esportivo de alto perfil como alavanca de marca. Vale acompanhar como justifica o investimento e quais resultados divulga.',
+  trechoOriginal:'build global connection and brand awareness',trechoPt:'construir conexão global e reconhecimento de marca',tags:['concorrência','patrocínio esportivo','marca']},
+ {id:'seed-ccbb',tipo:'noticia',titulo:'Dois CCBBs entre os 100 museus de arte mais visitados do mundo',tituloOriginal:'',veiculo:'Exame',
+  url:'https://exame.com/casual/brasil-emplaca-quatro-museus-entre-os-100-mais-visitados-do-globo/',idioma:'pt',pais:'Brasil',data:'2026',
+  resumo:'O ranking anual da The Art Newspaper sobre 2025 incluiu quatro instituições brasileiras entre os 100 museus de arte mais visitados do mundo. Duas são do Banco do Brasil: o CCBB Rio de Janeiro, na 67ª posição, e o CCBB Belo Horizonte, na 69ª, ao lado do Masp (64ª) e da Pinacoteca de São Paulo (94ª). Na lista reproduzida pelo Melhores Destinos, o CCBB Rio aparece com 1.142.012 visitantes em 2025.',
+  porQueImporta:'É um ativo de marca do próprio conglomerado, com medição independente e reconhecida. Serve de argumento em conversas sobre patrocínio cultural e de referência de como a visitação é reportada.',
+  trechoOriginal:'',trechoPt:'',tags:['patrocínio cultural','CCBB','marca'],
+  extras:[{t:'Lista com os visitantes (Melhores Destinos)',u:'https://www.melhoresdestinos.com.br/brasil-museus-arte-mais-visitados-mundo-2025.html'}]},
+ {id:'seed-cornwell',tipo:'artigo',titulo:'Pesquisa sobre patrocínio: muito estudo sobre o público, pouco sobre a gestão',tituloOriginal:'Sponsorship-linked marketing: research surpluses and shortages',veiculo:'Journal of the Academy of Marketing Science',
+  url:'https://doi.org/10.1007/s11747-019-00654-w',idioma:'en',pais:'EUA',data:'2020',autores:'T. Bettina Cornwell e Youngbum Kwon',
+  resumo:'Revisão sistemática da pesquisa sobre marketing de patrocínio entre 1996 e 2017. A revisão conclui que há excesso de estudos sobre como o público responde ao patrocínio e escassez de estudos sobre a gestão do processo de patrocínio pelas empresas. Os autores propõem um modelo do processo de patrocínio, válido para qualquer contexto, como moldura para orientar pesquisas futuras.',
+  porQueImporta:'Serve de lente para o trabalho da equipe: acompanhar o patrocínio como um processo, do contrato à medição dos resultados, e não só pelo alcance do público.',
+  trechoOriginal:'a shortage of research that examines marketing management of the sponsorship process',trechoPt:'uma escassez de pesquisa que examina a gestão de marketing do processo de patrocínio',tags:['patrocínio','academia','gestão']},
+ {id:'seed-wrapped',tipo:'case',titulo:'Spotify Wrapped: personalização em escala como campanha',tituloOriginal:'',veiculo:'HEC Montréal (blog Digital)',
+  url:'https://digital.hec.ca/en/blog/spotify-wrapped-spotifys-successful-marketing-strategy/',idioma:'en',pais:'Canadá',data:'2022',
+  resumo:'O Spotify Wrapped é um resumo anual personalizado do que cada usuário ouviu. O blog da HEC Montréal o apresenta como provavelmente a estratégia de maior sucesso da empresa, combinando aprendizado de máquina e o gosto musical de cada pessoa, e lembra que a campanha já ganhou vários prêmios Webby. A personalização é a primeira das chaves de sucesso listadas.',
+  porQueImporta:'A campanha usa dados que a empresa já tinha e os devolve ao cliente de forma pessoal e compartilhável. Ideia para avaliar com cautela e respeitando as regras de privacidade: que informação a BB Asset já tem que o investidor gostaria de ver e mostrar?',
+  trechoOriginal:'best-in-class marketing campaign',trechoPt:'campanha de marketing de primeira linha',tags:['personalização','dados','conteúdo']}
+];
+
+function radarCard(x,g){
+  const orig=x.idioma!=='pt';
+  return `<article class="rd-card">
+    <div class="rd-meta">${pill(x.tipo==='artigo'?'pd':x.tipo==='case'?'ok':'neutral',RD_TIPOS[x.tipo])}<span>${esc(x.veiculo)}</span>${x.data?`<span>· ${esc(rdData(x.data))}</span>`:''}${orig?`<span>· original em ${esc(RD_IDI[x.idioma].toLowerCase())}</span>`:''}</div>
+    <h3>${esc(x.titulo)}</h3>
+    ${orig&&x.tituloOriginal?`<div class="rd-orig" lang="${esc(x.idioma)}">${esc(x.tituloOriginal)}</div>`:''}
+    ${x.autores?`<div class="rd-orig" style="font-style:normal">${esc(x.autores)}</div>`:''}
+    <p class="rd-res">${esc(x.resumo)}</p>
+    ${x.porQueImporta?`<div class="rd-why"><b>Por que importa:</b> ${esc(x.porQueImporta)}</div>`:''}
+    ${x.trechoOriginal?`<div class="rd-q"><div><small>Trecho original</small><span lang="${esc(x.idioma)}">“${esc(x.trechoOriginal)}”</span></div><div><small>Em português</small>${x.trechoPt?`“${esc(x.trechoPt)}”`:'—'}</div></div>`:''}
+    ${(x.tags||[]).length?`<div class="rd-tags">${x.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="row" style="gap:8px;margin-top:2px">${urlOk(x.url)?`<a class="btn sm primary" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${orig?'Ler o original':'Ler a matéria'} ↗</a>`:''}${(x.extras||[]).filter(e=>urlOk(e.u)).map(e=>`<a class="btn sm" href="${esc(e.u)}" target="_blank" rel="noopener noreferrer">${esc(e.t)} ↗</a>`).join('')}${g?`<button class="btn sm" data-act="rd-edit" data-id="${esc(x.id)}">Editar</button><button class="btn sm" data-act="rd-del" data-id="${esc(x.id)}">Excluir</button>`:''}</div>
+  </article>`;
+}
+function radarFiltrado(){
+  const q=semAc(RD.f.q);
+  return[...(S.radar||[])].sort((a,b)=>(b.publicadoEm||'').localeCompare(a.publicadoEm||''))
+    .filter(x=>(!RD.f.tipo||x.tipo===RD.f.tipo)&&(!q||semAc([x.titulo,x.tituloOriginal,x.resumo,x.veiculo,(x.tags||[]).join(' ')].join(' ')).includes(q)));
+}
+function radarLista(){
+  const g=isGestor(),l=radarFiltrado();
+  if(!l.length)return `<div class="card"><div class="empty"><b>${(S.radar||[]).length?'Nada encontrado com esse filtro.':'O Radar ainda está vazio.'}</b>${(S.radar||[]).length?'Tire o filtro ou mude a busca.':g?'Publique um item, importe o pacote da semana ou carregue os cases iniciais.':'A gestão publica aqui cases, notícias e artigos de marketing e marca.'}</div></div>`;
+  return `<div class="rd-grid">${l.map(x=>radarCard(x,g)).join('')}</div>`;
+}
+/* Correção de cases iniciais que já estavam no Radar com link que deixou de funcionar */
+const RADAR_LINKS_QUEBRADOS={'seed-dove':'https://thinkwithgoogle.com/marketing-strategies/video/dove-real-beauty-sketches','seed-redbull':'https://digiday.com/brands/what-red-bull-can-teach-content-marketers'};
+function radarCorrigir(){
+  if(!isGestor()||!S.radar||radarCorrigir._f)return 0;let n=0;
+  Object.entries(RADAR_LINKS_QUEBRADOS).forEach(([id,velha])=>{
+    const i=S.radar.findIndex(x=>x.id===id&&x.url===velha),sd=RADAR_SEED.find(x=>x.id===id);
+    if(i>=0&&sd){const ant=S.radar[i];S.radar[i]=normRadar(Object.assign({},sd,{publicadoEm:ant.publicadoEm,publicadoPor:ant.publicadoPor}),id);n++;}});
+  if(n){radarCorrigir._f=true;persist();toast(`${n} link${n>1?'s':''} do Radar atualizado${n>1?'s':''}`);}
+  return n;
+}
+VIEW_FN.radar=function(){
+  setTimeout(()=>{try{if(UI.view==='radar'&&radarCorrigir())render();}catch(e){console.error(e);}},0);
+  const g=isGestor(),faltam=RADAR_SEED.filter(s=>!(S.radar||[]).some(x=>x.id===s.id)).length;
+  return `${CLOUD&&SIS.radarSemRegra?`<div class="err" style="margin-bottom:14px">As regras de segurança do Firestore ainda não incluem o Radar. ${g?'Cole o arquivo firestore.rules da versão 2.2 no console do Firebase (Firestore Database > Regras) e publique. Seus dados continuam seguros.':'Peça à gestão para atualizar as regras do Firestore.'}</div>`:''}
+  <div class="rd-bar">
+    <div class="rd-chips" role="group" aria-label="Tipo de conteúdo">${[['','Tudo'],['case','Cases'],['noticia','Notícias'],['artigo','Artigos acadêmicos']].map(([v,l])=>`<button class="rd-chip${RD.f.tipo===v?' on':''}" data-act="rd-tipo" data-v="${v}">${l}</button>`).join('')}</div>
+    <input type="search" id="rd-q" data-rdq placeholder="Buscar por tema, marca ou veículo" value="${esc(RD.f.q)}" aria-label="Buscar no Radar" style="max-width:320px">
+    ${g?`<span class="rd-adm"><button class="btn sm primary" data-act="rd-novo">+ Publicar item</button><button class="btn sm" data-act="rd-import">Importar pacote da semana</button>${faltam?`<button class="btn sm" data-act="rd-seed">Carregar cases iniciais (${faltam})</button>`:''}</span>`:''}
+  </div>
+  <p class="hint" style="margin:0 0 14px">Selecionados pela gestão. Cada item traz um resumo em português e o link para o texto original. Confira sempre a fonte antes de usar um dado em material oficial.</p>
+  <div id="rd-list">${radarLista()}</div>`;
+};
+function radarPainel(){
+  const l=[...(S.radar||[])].sort((a,b)=>(b.publicadoEm||'').localeCompare(a.publicadoEm||'')).slice(0,3);
+  if(!l.length)return '';
+  return `<div class="card mt"><h2>Radar<button class="link" data-act="go" data-v="radar">Ver todos</button></h2>
+    ${l.map(x=>`<button class="pend-row" data-act="go" data-v="radar" style="grid-template-columns:auto minmax(0,1fr)"><span>${pill(x.tipo==='artigo'?'pd':x.tipo==='case'?'ok':'neutral',RD_TIPOS[x.tipo])}</span><span><b>${esc(x.titulo)}</b><small>${esc(x.veiculo)}</small></span></button>`).join('')}</div>`;
+}
+
+/* modais do Radar */
+function modalRadar(m){
+  const campo=(id,l,v,ph='',tipo='text')=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="${tipo}" value="${esc(v)}" placeholder="${esc(ph)}"></div>`;
+  if(m.type==='rd-novo'){
+    const x=m.id?(S.radar.find(y=>y.id===m.id)||{}):{};
+    return `<div class="overlay center" data-act="close-overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="${m.id?'Editar item do Radar':'Publicar no Radar'}" style="width:min(720px,100%)">
+      <h2>${m.id?'Editar item':'Publicar no Radar'}</h2>
+      <p class="muted" style="margin:0 0 14px">Escreva o resumo com as suas palavras. Citações do texto original só em trecho curto (até 14 palavras), sempre com a tradução.</p>
+      <div class="err" id="rd-err" hidden></div>
+      <div class="grid g2" style="gap:10px">
+        <div class="field"><label for="rd-tipo">Tipo</label><select id="rd-tipo">${Object.entries(RD_TIPOS).map(([k,v])=>opt(k,v,x.tipo||'case')).join('')}</select></div>
+        <div class="field"><label for="rd-idioma">Idioma do original</label><select id="rd-idioma">${Object.entries(RD_IDI).map(([k,v])=>opt(k,v,x.idioma||'en')).join('')}</select></div>
+        ${campo('rd-titulo','Título em português',x.titulo||'')}
+        ${campo('rd-orig','Título original (se não for em português)',x.tituloOriginal||'')}
+        ${campo('rd-veiculo','Veículo ou fonte',x.veiculo||'','Ex.: Think with Google')}
+        ${campo('rd-data','Data (AAAA-MM-DD, AAAA-MM ou só o ano)',x.data||'')}
+      </div>
+      ${campo('rd-url','Link do original (https://…)',x.url||'')}
+      ${campo('rd-autores','Autores (para artigos)',x.autores||'')}
+      <div class="field"><label for="rd-resumo">Resumo em português</label><textarea id="rd-resumo" rows="4">${esc(x.resumo||'')}</textarea></div>
+      <div class="field"><label for="rd-why">Por que importa para a BB Asset</label><textarea id="rd-why" rows="2">${esc(x.porQueImporta||'')}</textarea></div>
+      <div class="grid g2" style="gap:10px">
+        ${campo('rd-tro','Trecho original (opcional, até 14 palavras)',x.trechoOriginal||'')}
+        ${campo('rd-trp','Tradução do trecho',x.trechoPt||'')}
+      </div>
+      ${campo('rd-tags','Marcadores, separados por vírgula',(x.tags||[]).join(', '))}
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-modal">Cancelar</button><button class="btn primary" data-act="rd-salvar">${m.id?'Salvar alterações':'Publicar'}</button></div>
+    </div></div>`;
+  }
+  if(m.type==='rd-import'){
+    const pv=m.prev;
+    return `<div class="overlay center" data-act="close-overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="Importar pacote do Radar" style="width:min(760px,100%)">
+      <h2>Importar pacote do Radar</h2>
+      <p class="muted" style="margin:0 0 12px">Cole aqui o pacote semanal (texto em formato JSON). Você confere os itens antes de publicar. Itens com o mesmo link de um que já está no Radar vêm desmarcados.</p>
+      ${m.err?`<div class="err">${esc(m.err)}</div>`:''}
+      ${pv?`<div class="rd-prev">${pv.map((o,i)=>`<label class="rd-prev-i${o.pr.length||o.dup?' off':''}"><input type="checkbox" data-act="rd-pick" data-i="${i}" ${o.on?'checked':''} ${o.pr.length?'disabled':''}>
+        <span><b>${esc(o.x.titulo||'(sem título)')}</b><small>${esc(RD_TIPOS[o.x.tipo])} · ${esc(o.x.veiculo||'sem fonte')}${o.dup?' · já está no Radar':''}</small>${o.pr.length?`<small style="color:var(--bad)">Não pode ser publicado: ${esc(o.pr.join('; '))}</small>`:''}</span></label>`).join('')}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-modal">Cancelar</button><button class="btn" data-act="rd-import">Colar outro pacote</button><button class="btn primary" data-act="rd-publicar">Publicar selecionados</button></div>`
+      :`<div class="field"><label for="rd-pack">Pacote</label><textarea id="rd-pack" rows="9" placeholder='{"radar":[{"tipo":"case","titulo":"…"}]}'>${esc(m.txt||'')}</textarea></div>
+        <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="close-modal">Cancelar</button><button class="btn primary" data-act="rd-conferir">Conferir itens</button></div>`}
+    </div></div>`;
+  }
+  return '';
+}
+function rdParse(txt){
+  txt=String(txt||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  let j;try{j=JSON.parse(txt);}catch(e){return{err:'O texto colado não é um JSON válido. Cole o pacote exatamente como veio, do primeiro { ao último }.'};}
+  const arr=Array.isArray(j)?j:(j&&Array.isArray(j.radar)?j.radar:null);
+  if(!arr||!arr.length)return{err:'Não encontrei itens. O pacote precisa ter a lista "radar".'};
+  return{prev:arr.slice(0,30).map(raw=>{const x=normRadar(raw,uid());const pr=rdProblemas(x);
+    const dup=(S.radar||[]).some(y=>urlChave(y.url)&&urlChave(y.url)===urlChave(x.url));return{x,pr,dup,on:!pr.length&&!dup};})};
+}
+Object.assign(ACT,{
+  'rd-tipo':t=>{RD.f.tipo=t.dataset.v;renderView();},
+  'rd-novo':()=>{if(!isGestor())return;UI.modal={type:'rd-novo',id:null};renderOverlay();},
+  'rd-edit':t=>{if(!isGestor())return;UI.modal={type:'rd-novo',id:t.dataset.id};renderOverlay();},
+  'rd-salvar':()=>{
+    if(!isGestor())return;const v=id=>($('#'+id)||{}).value||'';
+    const x=normRadar({tipo:v('rd-tipo'),idioma:v('rd-idioma'),titulo:v('rd-titulo'),tituloOriginal:v('rd-orig'),veiculo:v('rd-veiculo'),data:v('rd-data'),url:v('rd-url'),autores:v('rd-autores'),
+      resumo:v('rd-resumo'),porQueImporta:v('rd-why'),trechoOriginal:v('rd-tro'),trechoPt:v('rd-trp'),tags:v('rd-tags')},UI.modal.id||uid());
+    const ant=UI.modal.id?S.radar.find(y=>y.id===UI.modal.id):null;
+    const pr=rdProblemas(x);if(pr.length){const e=$('#rd-err');e.hidden=false;e.textContent='Corrija antes de salvar: '+pr.join('; ')+'.';return;}
+    if(ant){x.extras=ant.extras||[];x.publicadoEm=ant.publicadoEm;x.publicadoPor=ant.publicadoPor;if(!$('#rd-pais')){x.pais=ant.pais||'';}S.radar=S.radar.map(y=>y.id===x.id?x:y);}
+    else S.radar.push(x);
+    UI.modal=null;persist();render();toast(ant?'Item atualizado':'Item publicado no Radar');},
+  'rd-del':t=>{if(!isGestor())return;const x=S.radar.find(y=>y.id===t.dataset.id);if(!x||!confirm(`Excluir "${x.titulo}" do Radar?`))return;S.radar=S.radar.filter(y=>y.id!==x.id);persist();render();toast('Item excluído');},
+  'rd-seed':()=>{if(!isGestor())return;const falt=RADAR_SEED.filter(s=>!S.radar.some(x=>x.id===s.id));if(!falt.length)return;
+    const t0=Date.now();falt.forEach((s,i)=>S.radar.push(normRadar(Object.assign({},s,{publicadoEm:new Date(t0-i*1000).toISOString()}),s.id)));
+    persist();render();toast(`${falt.length} ${falt.length>1?'itens publicados':'item publicado'} no Radar`);},
+  'rd-import':()=>{if(!isGestor())return;UI.modal={type:'rd-import',txt:'',prev:null,err:''};renderOverlay();},
+  'rd-conferir':()=>{const txt=($('#rd-pack')||{}).value||'';const r=rdParse(txt);UI.modal={type:'rd-import',txt,prev:r.prev||null,err:r.err||''};renderOverlay();},
+  'rd-pick':t=>{const o=UI.modal&&UI.modal.prev&&UI.modal.prev[+t.dataset.i];if(o)o.on=t.checked;},
+  'rd-publicar':()=>{if(!isGestor())return;const pv=(UI.modal&&UI.modal.prev||[]).filter(o=>o.on&&!o.pr.length);
+    if(!pv.length){toast('Marque ao menos um item para publicar');return;}
+    const t0=Date.now();pv.forEach((o,i)=>{o.x.publicadoEm=new Date(t0-i*1000).toISOString();o.x.publicadoPor=S.usuario;S.radar.push(o.x);});
+    UI.modal=null;persist();render();toast(`${pv.length} ${pv.length>1?'itens publicados':'item publicado'} no Radar`);}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.matches&&t.matches('[data-rdq]')){RD.f.q=t.value;const l=$('#rd-list');if(l)l.innerHTML=radarLista();}});
+
 const CFG=window.FIREBASE_CONFIG;
 if(CFG&&CFG.apiKey&&location.protocol!=='file:'){
   if(window.FB)bootCloud();
