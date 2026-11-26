@@ -249,6 +249,7 @@ function copiarVelho(txt){const t=document.createElement('textarea');t.value=txt
 /* ---------- Firebase ---------- */
 const {initializeApp,A,F}=window.FBSDK;
 const fapp=initializeApp(window.FIREBASE_CONFIG);
+const EMBED=/[?&]embed=1/.test(location.search);
 const auth=A.initializeAuth(fapp,{persistence:[A.indexedDBLocalPersistence,A.browserLocalPersistence,A.inMemoryPersistence]});
 const db=F.initializeFirestore(fapp,{experimentalAutoDetectLongPolling:true});
 const col=n=>F.collection(db,n);
@@ -630,8 +631,8 @@ function renderPainel(manter){
   const n=novosCount();document.title=(n&&ehGestor()?`(${n}) `:'')+'Brindes (equipe) | BB Asset';
   if(!['pedidos','estoque','inventario','mov','rel','cfg'].includes(S.aba)||!ABAS().some(a=>a[0]===S.aba))S.aba='pedidos';
   if(!manter||!$('#conteudo')){
-    $('#app').innerHTML=`<div class="top"><span class="logo" aria-hidden="true">B</span><h1>Brindes · equipe</h1><span class="sp"></span>
-      <span class="who">${esc(meuLogin())} · ${ehGestor()?'gestão':'operação'}</span><a href="${location.pathname}${location.search}" target="_blank" rel="noopener">Ver formulário</a><button class="lnk" data-act="sair">Sair</button></div>
+    $('#app').innerHTML=(EMBED?'':`<div class="top"><span class="logo" aria-hidden="true">B</span><h1>Brindes · equipe</h1><span class="sp"></span>
+      <span class="who">${esc(meuLogin())} · ${ehGestor()?'gestão':'operação'}</span>${S.papel&&S.papel!=='brindes'?'<a href="index.html">← Voltar à ferramenta</a>':''}<a href="${location.pathname}" target="_blank" rel="noopener">Ver formulário</a><button class="lnk" data-act="sair">Sair</button></div>`)+`
       <div class="wrap"><div id="barra"></div><div id="conteudo"></div></div>`;
   }
   const cont={pedidos:ehGestor()?novosCount():aEntregarCount()};
@@ -1093,7 +1094,7 @@ let usuarioAtual=null,iniciado=false;
 function mostrarForm(){MODO='form';document.title='Brindes | BB Asset';if(!PUB.carregou){PUB.carregou=true;carregarPublico();}else renderForm();}
 async function nivelDe(){
   try{
-    const s=await F.getDoc(dref('equipe',meuEmail()));if(!s.exists())return null;const d=s.data();
+    const s=await F.getDoc(dref('equipe',meuEmail()));if(!s.exists())return null;const d=s.data();S.papel=d.papel;
     if(d.papel==='admin'||d.papel==='gestor'||d.brindes==='gestor')return 'gestor';
     if(d.brindes==='operador')return 'operador';
   }catch(e){console.error(e);}

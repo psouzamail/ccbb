@@ -350,6 +350,16 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tl-dn{background:var(--bg)}.tl-dc{display:flex;height:14px;margin:0}.tl-dc i{flex:1;background:var(--azul)}
 @media(max-width:760px){.kb{grid-template-columns:repeat(5,230px)}.tl-h,.tl-row{grid-template-columns:150px minmax(0,1fr)}.tl-lines{left:150px}.cal .d{min-height:78px}.filters input[type=search]{min-width:0;width:100%}}
 
+/* Projetos em abas (PAC) */
+.pl-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin:0 0 14px;padding-bottom:0}
+.pl-tabs button{border:0;background:transparent;padding:9px 14px;font:inherit;font-weight:700;font-size:13.5px;color:var(--ink-2);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;border-radius:8px 8px 0 0}
+.pl-tabs button:hover{background:var(--azul-soft)}
+.pl-tabs button.on{color:var(--ink);border-bottom-color:var(--amarelo);background:var(--surface)}
+.pl-tabs button.vazia{opacity:.5}
+.pl-tabs .ct{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:11.5px;margin-left:3px}
+.pl-tbl th,.pl-tbl td{padding:8px 5px;font-size:12.5px}.pl-tbl th:first-child,.pl-tbl td:first-child{min-width:120px;padding-left:10px}.pl-tbl th.r,.pl-tbl td.r{text-align:right}.pl-tbl td.num{white-space:nowrap}
+.pl-tbl .mhoje{background:color-mix(in srgb,var(--amarelo) 22%,transparent)}
+.pl-tbl tfoot td{font-weight:800}
 /* Gráficos */
 .chart{width:100%;height:auto;display:block}
 .chart .ax{font-size:11px;fill:var(--muted);font-weight:600}
@@ -798,7 +808,7 @@ const acessoTotal=u=>ACESSO_MODS.every(m=>acessoDe(u)[m.id]);
 const acessoTxt=a=>ACESSO_MODS.filter(m=>a&&a[m.id]).map(m=>m.t).join(', ')||'nenhum módulo';
 const acessoLer=x=>{if(!x||typeof x!=='object')return undefined;const r={};ACESSO_MODS.forEach(m=>r[m.id]=x[m.id]===true);return r;};
 const VIEW_MOD={projetos:'projetos',acompanhamento:'projetos',indicadores:'projetos',calendario:'projetos',novo:'criar',relatorios:'relatorios',radar:'radar',orcamento:'orcamento'};
-const viewOk=id=>!VIEW_MOD[id]||can(VIEW_MOD[id]);
+const viewOk=id=>id==='brindes'?(CLOUD&&temBrindes(user())):(!VIEW_MOD[id]||can(VIEW_MOD[id]));
 const temBrindes=u=>!!u&&(['admin','gestor'].includes(u.papel)||['gestor','operador'].includes(u.brindes));
 const nome=id=>S.equipe.find(u=>u.id===id)?.nome||'Pessoa removida';
 const ini=nm=>String(nm).split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -900,17 +910,17 @@ function pdMeter(ym,extra=0,excl=null){
 
 /* ---------- estado de interface ---------- */
 const UI={view:'painel',f:{q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',mes:'',meus:false},drawer:null,modal:null,form:null,formErr:null,demNew:false,
-  exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
+  exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,proj:{modo:'abas',aba:'geral',fmt:'mes'},calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
   rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},sis:'notas'};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- estrutura ---------- */
-const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Programação'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
+const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Programação'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{id:'brindes',t:'Brindes'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'acessos',t:'Acessos',gestor:true},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
 function subtitulo(){
   const g=isGestor(),u=user();
   if(UI.view==='painel'&&!can('projetos'))return 'Itens do sistema liberados para o seu usuário.';
   return({painel:g?`Olá, ${u.nome.split(' ')[0]}. Visão de gestão de toda a carteira.`:`Olá, ${u.nome.split(' ')[0]}. Seus projetos e pendências.`,
-    projetos:'Todos os projetos guarda-chuva cadastrados, com filtros.',
+    projetos:UI.proj.modo==='abas'?'Abas por área e por tipo de gasto, com a síntese mês a mês, como na planilha do PAC.':'Todos os projetos guarda-chuva cadastrados, com filtros.',
     novo:UI.form&&UI.form.id?'Altere os dados e salve.':'Cadastre um projeto guarda-chuva e suas rubricas de verba.',
     acompanhamento:'Progresso, etapa e pendências de cada projeto.',
     indicadores:'Resultados de público, empregos e redes depois do evento.',
@@ -918,6 +928,8 @@ function subtitulo(){
     relatorios:'Comparativos, gráficos e exportação.',
     radar:'Cases, notícias e artigos de marketing e marca, selecionados pela gestão.',
     orcamento:g?'Lançamento anual e ajustes do orçamento total.':'Consulta do orçamento total. Só a gestão faz alterações.',
+    brindes:'Pedidos, estoque, inventário e relatórios de brindes.',
+    acessos:'Quem acessa o quê. As mudanças valem na hora.',
     config:'Equipe, categorias, regras de pendência e cópia de segurança.',
     sistema:'Notas da versão, backups, log de alterações e administração.'})[UI.view];
 }
@@ -926,13 +938,13 @@ function render(){
   if(CLOUD&&!started){authScreen(AUTH.mode);return;}
   if(S&&!Array.isArray(S.radar))S.radar=[];
   const g=isGestor();
-  if(UI.view==='config'&&!g)UI.view='painel';
+  if((UI.view==='config'||UI.view==='acessos')&&!g)UI.view='painel';
   if(!viewOk(UI.view))UI.view='painel';
   const base=projAno().filter(p=>g||mine(p));
-  const counts={acompanhamento:base.filter(p=>saude(p).k==='bad').length,indicadores:base.filter(p=>indDevido(p)&&!indPreenchido(p)).length};
+  const counts={acompanhamento:base.filter(p=>saude(p).k==='bad').length,indicadores:base.filter(p=>indDevido(p)&&!indPreenchido(p)).length,brindes:brPend()};
   let nav=VIEWS.map(v=>v.sep?'<div class="nav-sep"></div>':(v.gestor&&!g)||(v.id&&!viewOk(v.id))?'':
-    `<button data-act="go" data-v="${v.id}"${UI.view===v.id?' aria-current="page"':''}><span>${v.id==='novo'&&UI.form&&UI.form.id?'Editar projeto':v.t}</span>${counts[v.id]?`<span class="count" title="${v.id==='acompanhamento'?'Projetos com pendência atrasada':'Indicadores a preencher'}">${counts[v.id]}</span>`:''}</button>`).join('');
-  if(CLOUD&&temBrindes(user())){const bn=brPend();nav+=`<a href="brindes.html#painel" title="Pedidos e estoque de brindes"><span>Brindes</span>${bn?`<span class="count" title="Pedidos de brindes aguardando">${bn}</span>`:'<span aria-hidden="true">↗</span>'}</a>`;}
+    `<button data-act="go" data-v="${v.id}"${UI.view===v.id?' aria-current="page"':''}><span>${v.id==='novo'&&UI.form&&UI.form.id?'Editar projeto':v.t}</span>${counts[v.id]?`<span class="count" title="${v.id==='acompanhamento'?'Projetos com pendência atrasada':v.id==='brindes'?'Pedidos de brindes aguardando':'Indicadores a preencher'}">${counts[v.id]}</span>`:''}</button>`).join('');
+  if(UI.view==='brindes'&&$('#brframe')){const nv=$('.nav');if(nv)nv.innerHTML=nav;return;}
   const vt=VIEWS.find(v=>v.id===UI.view);
   const u=user();
   $('#app').innerHTML=`<div class="app">
@@ -979,13 +991,13 @@ function brPend(){
 function brindesCard(){
   const n=brPend();if(!n)return '';const u=user(),gestao=isGestor()||u?.brindes==='gestor',b=SIS.brPed;
   const linhas=gestao?[b.novos?`<b>${b.novos}</b> pedido${b.novos>1?'s':''} novo${b.novos>1?'s':''} para analisar`:'',b.aceitos?`<b>${b.aceitos}</b> aceito${b.aceitos>1?'s':''} aguardando entrega`:''].filter(Boolean):[`<b>${b.aceitos}</b> pedido${b.aceitos>1?'s':''} de brindes para entregar`];
-  return `<a class="card mt" href="brindes.html#painel" style="display:flex;justify-content:space-between;align-items:center;gap:14px;text-decoration:none;color:inherit;border-left:5px solid var(--amarelo)"><span><b>Brindes</b><br>${linhas.join(' · ')}</span><span class="btn sm primary">Abrir painel de brindes ↗</span></a>`;
+  return `<button class="card mt" data-act="go" data-v="brindes" style="display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer;border-left:5px solid var(--amarelo)"><span><b>Brindes</b><br>${linhas.join(' · ')}</span><span class="btn sm primary">Abrir brindes</span></button>`;
 }
 /* Painel de quem não vê projetos (por exemplo, estagiário só com brindes ou Radar) */
 function painelBasico(){
   const u=user(),atalhos=[];
   ACESSO_MODS.filter(m=>m.id!=='projetos'&&m.id!=='criar'&&can(m.id)).forEach(m=>atalhos.push(`<button class="btn" data-act="go" data-v="${m.id}">${m.t}</button>`));
-  if(CLOUD&&temBrindes(u))atalhos.push('<a class="btn" href="brindes.html#painel" style="text-decoration:none">Brindes</a>');
+  if(CLOUD&&temBrindes(u))atalhos.push('<button class="btn" data-act="go" data-v="brindes">Brindes</button>');
   return `<div class="card"><h2>Olá, ${esc(u.nome.split(' ')[0])}</h2><p class="hint" style="margin:-4px 0 14px">Estes são os itens do sistema liberados para o seu usuário.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">${atalhos.join('')||'<span class="muted">Nenhum item liberado. Fale com a gestão.</span>'}</div></div>${brindesCard()}`;
 }
@@ -1051,24 +1063,116 @@ function filtrar(list,f){
     return true;});
 }
 const segBtn=(obj,key,val,label)=>`<button aria-pressed="${UI[obj][key]===val}" class="${UI[obj][key]===val?'on':''}" data-act="seg" data-o="${obj}" data-k="${key}" data-val='${JSON.stringify(val)}'>${label}</button>`;
+/* ---------- Projetos em abas, no formato da planilha do PAC ---------- */
+const MES_C=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const ABAS_BASE=[
+  {id:'PJ-Atacado e Varejo',t:'PJ-Atacado e Varejo'},{id:'Private',t:'Private'},{id:'RPPS / Governo',t:'RPPS-Gov'},
+  {id:'Coligadas',t:'Coligadas'},{id:'Novos Canais / EFPCs',t:'Novos Canais'},{id:'PF-Estilo e Varejo',t:'PF-Estilo e Varejo'}];
+const ABAS_TIPO=[{id:'@mkt',t:'Ações MKT'},{id:'@pd',t:'Pequenas despesas'},{id:'@cultura',t:'Cultura / Rouanet'},{id:'@esporte',t:'Esporte'},{id:'@mob',t:'Mobilizações'}];
+/* Cada lançamento (rubrica) cai numa só aba, como na planilha: tipo de gasto primeiro, depois a área demandante */
+function abaDe(p,r){
+  if(r.pd)return '@pd';
+  if(r.natureza==='mobilizacao')return '@mob';
+  if(r.natureza==='inc_cultura')return '@cultura';
+  if(r.natureza==='inc_esporte')return '@esporte';
+  return p.demandante==='Marketing'?'@mkt':(p.demandante||'Sem área');
+}
+function planLanc(){
+  const f=UI.f,ano=S.anoAtivo,out=[];
+  filtrar(projAno(),Object.assign({},f,{pd:'todos',mes:'',nat:'',uf:''})).filter(ativo).forEach(p=>p.rubricas.forEach(r=>{
+    if(!(+r.valor))return;
+    if(f.nat&&r.natureza!==f.nat)return;
+    if(f.uf&&!(r.uf?r.uf===f.uf:p.localidades.includes(f.uf)))return;
+    const mes=mesRub(p,r);out.push({p,r,mes,aba:abaDe(p,r),v:+r.valor||0,i:+mes.slice(5,7)-1,dentro:+mes.slice(0,4)===ano});}));
+  return out;
+}
+function planAbas(L){
+  const extra=[...new Set(L.map(x=>x.aba))].filter(a=>!a.startsWith('@')&&!ABAS_BASE.some(b=>b.id===a)).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(a=>({id:a,t:a}));
+  return [...ABAS_BASE,...extra,...ABAS_TIPO];
+}
+const numPt=v=>v?Math.round(v).toLocaleString('pt-BR'):'–';
+function mesesVec(L){const m=new Array(12).fill(0);let fora=0;L.forEach(x=>{if(x.dentro)m[x.i]+=x.v;else fora+=x.v;});return{m,fora,tot:m.reduce((a,b)=>a+b,0)+fora};}
+function mCab(fora){return `${MES_C.map((m,i)=>`<th class="r${i===new Date().getMonth()&&S.anoAtivo===new Date().getFullYear()?' mhoje':''}">${m}</th>`).join('')}${fora?'<th class="r" title="Lançamentos com mês fora do ano do orçamento">Fora do ano</th>':''}<th class="r">Total</th>`;}
+function mLin(vec,fora){return `${vec.m.map((v,i)=>`<td class="r num${i===new Date().getMonth()&&S.anoAtivo===new Date().getFullYear()?' mhoje':''}">${numPt(v)}</td>`).join('')}${fora?`<td class="r num">${numPt(vec.fora)}</td>`:''}<td class="r num"><b>${numPt(vec.tot)}</b></td>`;}
+
+function planGeral(L,abas){
+  const tot=mesesVec(L),fora=tot.fora>0;
+  const pct=v=>tot.tot?`${(v/tot.tot*100).toFixed(1).replace('.',',')}%`:'–';
+  /* por área: como no PAC, as Pequenas Despesas contam na área de cada projeto; o Marketing aparece separado por tipo */
+  const TN={'@mkt':'Ações','@pd':'Pequenas despesas'},TS={'@mob':'Mobilização','@cultura':'Cultura / Rouanet','@esporte':'Esporte'};
+  const chave=x=>{const t=abaDe(x.p,x.r);if(TS[t])return TS[t];const d=x.p.demandante||'Sem área';return d==='Marketing'?'Marketing · '+TN[t]:d;};
+  const abaDaChave=k=>{const s=Object.keys(TS).find(i=>TS[i]===k);if(s)return s;const m=Object.keys(TN).find(i=>'Marketing · '+TN[i]===k);return m||k;};
+  const areas=[...new Set(L.map(chave))].sort((a,b)=>(a.startsWith('Marketing')||!!Object.values(TS).includes(a))-(b.startsWith('Marketing')||!!Object.values(TS).includes(b))||a.localeCompare(b,'pt-BR'));
+  const linhasArea=areas.map(n=>({n,aba:abaDaChave(n),vec:mesesVec(L.filter(x=>chave(x)===n))}));
+  const tipos=[...NAT.map(n=>({id:n.id,t:n.curto,c:n.cor,f:x=>!x.r.pd&&x.r.natureza===n.id})),{id:'pd',t:'Pequenas despesas',c:'var(--muted)',f:x=>!!x.r.pd}]
+    .map(t=>({t,vec:mesesVec(L.filter(t.f))})).filter(x=>x.vec.tot);
+  const tbl=(tit,linhas,rot,clic)=>`<div class="card mt" style="padding:6px 8px"><div class="tbl-wrap"><table class="tbl pl-tbl"><thead><tr><th>${tit}</th>${mCab(fora)}<th class="r">%</th></tr></thead><tbody>
+    ${linhas.map(x=>`<tr${clic&&x.aba?` class="click" data-act="proj-aba" data-aba="${esc(x.aba)}"`:''}><td><b>${rot(x)}</b></td>${mLin(x.vec,fora)}<td class="r num">${pct(x.vec.tot)}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td>${mLin(tot,fora)}<td class="r num">100%</td></tr></tfoot></table></div></div>`;
+  const orc=can('orcamento')?`<div class="mt">${boxesItens(S.anoAtivo,projAno().filter(ativo),{nat:false})}</div>`:'';
+  return `${orc}
+  ${tbl('Consumo por área',linhasArea,x=>esc(x.n),true)}
+  ${tbl('Por tipo de gasto',tipos,x=>`<i class="dot" style="background:${x.t.c}"></i> ${esc(x.t.t)}`,false)}
+  <p class="hint" style="margin:8px 0 0">Valores em reais, no mês de cada rubrica (ou no início do projeto, quando a rubrica não tem mês). As Pequenas Despesas contam na área de cada projeto, como no PAC. Nas abas, elas ficam separadas. Clique numa área para abrir a aba. Cancelados não entram.</p>`;
+}
+function planAba(L,aba,abas){
+  const ls=L.filter(x=>x.aba===aba.id),vec=mesesVec(ls),fora=vec.fora>0,P=UI.proj;
+  const pn={};ls.forEach(x=>pn[x.r.natureza]=(pn[x.r.natureza]||0)+x.v);
+  const tiles=`<div class="kp-strip" style="margin-top:0"><div class="kp" style="cursor:default"><div class="l">Total da aba</div><div class="v num">${brl(vec.tot)}</div></div>
+    <div class="kp" style="cursor:default"><div class="l">Lançamentos</div><div class="v num">${ls.length}</div></div>
+    <div class="kp" style="cursor:default"><div class="l">Projetos</div><div class="v num">${new Set(ls.map(x=>x.p.id)).size}</div></div>
+    ${Object.entries(pn).map(([n,v])=>`<div class="kp" style="cursor:default"><div class="l"><i class="dot" style="background:${NATMAP[n].cor}"></i> ${esc(NATMAP[n].curto)}</div><div class="v num">${brl(v)}</div></div>`).join('')}</div>`;
+  const modo=`<div class="row" style="margin-bottom:10px"><div class="seg" role="group" aria-label="Formato da aba">${segBtn('proj','fmt','mes','Mês a mês')}${segBtn('proj','fmt','lista','Lançamentos')}</div></div>`;
+  let corpo;
+  if(!ls.length)corpo='<div class="empty"><b>Nada nesta aba com os filtros atuais.</b>Mude os filtros ou escolha outra aba.</div>';
+  else if(P.fmt==='lista'){
+    const o=[...ls].sort((a,b)=>(a.p.datas.inicio||a.mes+'-99').localeCompare(b.p.datas.inicio||b.mes+'-99')||a.p.nome.localeCompare(b.p.nome,'pt-BR'));
+    corpo=`<div class="tbl-wrap"><table class="tbl pl-tbl"><thead><tr><th>Início</th><th>Fim</th><th>Evento</th><th>Informações</th><th>UF</th><th>Responsável</th><th>Natureza</th><th>Mês</th><th class="r">Valor</th></tr></thead><tbody>
+    ${o.map(x=>`<tr class="click" data-act="open" data-id="${x.p.id}"><td class="num">${fd(x.p.datas.inicio)}</td><td class="num">${fd(x.p.datas.fim||x.p.datas.inicio)}</td><td><b>${esc(x.p.nome)}</b></td><td>${esc(x.r.obs||'')||'<span class="muted">—</span>'}</td><td>${x.r.uf?ufTags([x.r.uf]):ufTags(x.p.localidades.slice(0,2))}</td><td>${avatars(x.p.responsaveis)}</td><td><span class="nat"><i class="dot" style="background:${NATMAP[x.r.natureza].cor}"></i>${esc(NATMAP[x.r.natureza].curto)}</span></td><td class="num">${esc(fmes(x.mes))}</td><td class="r num"><b>${brl(x.v)}</b></td></tr>`).join('')}
+    </tbody><tfoot><tr><td colspan="8">${ls.length} lançamento${ls.length>1?'s':''}</td><td class="r num">${brl(vec.tot)}</td></tr></tfoot></table></div>`;
+  }else{
+    const pr=[];const idx={};ls.forEach(x=>{let e=idx[x.p.id];if(!e){e=idx[x.p.id]={p:x.p,l:[]};pr.push(e);}e.l.push(x);});
+    pr.forEach(e=>{e.vec=mesesVec(e.l);e.ini=e.p.datas.inicio||'9999';});
+    pr.sort((a,b)=>a.ini.localeCompare(b.ini)||a.p.nome.localeCompare(b.p.nome,'pt-BR'));
+    corpo=`<div class="tbl-wrap"><table class="tbl pl-tbl"><thead><tr><th>Evento</th>${mCab(fora)}</tr></thead><tbody>
+    ${pr.map(e=>`<tr class="click" data-act="open" data-id="${e.p.id}"><td><b>${esc(e.p.nome)}</b><div class="psub">${esc(e.p.demandante)} ${ufTags(e.p.localidades.slice(0,3))}</div></td>${mLin(e.vec,fora)}</tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td>${mLin(vec,fora)}</tr></tfoot></table></div>`;
+  }
+  const pdN=aba.id==='@pd'?`<div class="note" style="margin-bottom:12px">Limite mensal de Pequenas Despesas: ${brl(S.config.limitePD)}. O cadastro trava valores acima do saldo de cada mês.</div>`:'';
+  return `${tiles}<div class="card mt" style="padding:12px 14px">${pdN}${modo}${corpo}</div>`;
+}
+function planilhaBody(){
+  const P=UI.proj,L=planLanc(),abas=planAbas(L);
+  if(P.aba!=='geral'&&!abas.some(a=>a.id===P.aba))P.aba='geral';
+  const cnt=a=>L.filter(x=>x.aba===a.id).length;
+  const tabs=`<div class="pl-tabs" role="tablist" aria-label="Abas do PAC"><button role="tab" aria-selected="${P.aba==='geral'}" class="${P.aba==='geral'?'on':''}" data-act="proj-aba" data-aba="geral">Visão geral</button>${abas.map(a=>{const n=cnt(a);return `<button role="tab" aria-selected="${P.aba===a.id}" class="${P.aba===a.id?'on':''}${n?'':' vazia'}" data-act="proj-aba" data-aba="${esc(a.id)}">${esc(a.t)}${n?` <span class="ct">${n}</span>`:''}</button>`;}).join('')}</div>`;
+  const aba=abas.find(a=>a.id===P.aba);
+  return tabs+(P.aba==='geral'||!aba?planGeral(L,abas):planAba(L,aba,abas));
+}
+
 VIEW_FN.projetos=function(){
-  const f=UI.f;
+  const f=UI.f,ab=UI.proj.modo==='abas';
   const dems=[...new Set([...S.config.demandantes,...S.projetos.map(p=>p.demandante)])];
   return `<div class="filters">
-    <input type="search" placeholder="Buscar por nome, área ou origem da verba" value="${esc(f.q)}" data-filter="q" aria-label="Buscar projetos">
+    <div class="seg" role="group" aria-label="Formato da tela">${segBtn('proj','modo','abas','Abas do PAC')}${segBtn('proj','modo','lista','Lista')}</div>
+    <input type="search" placeholder="${ab?'Buscar por evento ou informação':'Buscar por nome, área ou origem da verba'}" value="${esc(f.q)}" data-filter="q" aria-label="Buscar projetos">
     <div class="seg">${segBtn('f','meus',false,'Todos')}${segBtn('f','meus',true,'Meus')}</div>
-    <div class="seg" title="Pequenas Despesas">${segBtn('f','pd','todos','Todas as despesas')}${segBtn('f','pd','sim','Pequenas Despesas')}${segBtn('f','pd','nao','Demais')}</div>
+    ${ab?'':`<div class="seg" title="Pequenas Despesas">${segBtn('f','pd','todos','Todas as despesas')}${segBtn('f','pd','sim','Pequenas Despesas')}${segBtn('f','pd','nao','Demais')}</div>`}
     <select data-filter="nat" aria-label="Natureza"><option value="">Todas as naturezas</option>${NAT.map(x=>opt(x.id,x.nome,f.nat)).join('')}</select>
     <select data-filter="uf" aria-label="UF"><option value="">Todas as UFs</option>${UFS.map(([s,n])=>opt(s,s+' ('+n+')',f.uf)).join('')}</select>
-    <select data-filter="dem" aria-label="Demandante"><option value="">Todas as áreas</option>${dems.map(x=>opt(x,x,f.dem)).join('')}</select>
+    ${ab?'':`<select data-filter="dem" aria-label="Demandante"><option value="">Todas as áreas</option>${dems.map(x=>opt(x,x,f.dem)).join('')}</select>`}
     <select data-filter="resp" aria-label="Responsável"><option value="">Todos os responsáveis</option>${equipeTrab().map(x=>opt(x.id,x.nome,f.resp)).join('')}</select>
     <select data-filter="etapa" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.map(e=>opt(e,e,f.etapa)).join('')}</select>
-    <input type="month" data-filter="mes" value="${esc(f.mes)}" aria-label="Mês">
+    ${ab?'':`<input type="month" data-filter="mes" value="${esc(f.mes)}" aria-label="Mês">`}
     <button class="btn sm" data-act="clear-f">Limpar filtros</button>
     <button class="btn sm" data-act="csv-proj">Exportar CSV</button>
   </div><div id="plist">${projList()}</div>`;
 };
 function projList(){
+  if(UI.proj.modo==='abas')return planilhaBody();
+  return projListaOrig();
+}
+function projListaOrig(){
   const list=filtrar(projAno(),UI.f).sort((a,b)=>(a.datas.inicio||'9999').localeCompare(b.datas.inicio||'9999'));
   if(!list.length)return `<div class="card"><div class="empty"><b>Nenhum projeto encontrado.</b>${S.projetos.length?'Ajuste os filtros ou limpe a busca.':'Comece cadastrando o primeiro projeto.'}<div style="margin-top:12px"><button class="btn yellow" data-act="novo">+ Novo projeto</button></div></div></div>`;
   const tot=list.filter(ativo).reduce((a,p)=>a+valor(p),0);
@@ -1143,6 +1247,22 @@ function modalHTML(m){
     <p style="margin:0 0 16px;font-size:14px"><b>Substituir</b> apaga os projetos e o orçamento atuais e deixa só o que está no arquivo. A equipe e as configurações são mantidas.</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-modal">Cancelar</button><button class="btn danger" data-act="imp-subst">Substituir tudo</button><button class="btn primary" data-act="imp-somar">Somar aos atuais</button></div>
   </div></div>`;}
+  if(m.type==='resetsenha'){const lg=loginDe(m.id),nm=nome(m.id),proj=(FBX&&FBX.cfg&&FBX.cfg.projectId)||'';
+    const cab=`<h2>Nova senha de ${esc(nm)}</h2><p class="muted" style="margin:0 0 14px">Usuário <b>${esc(lg)}</b></p>`;
+    const err=m.err?`<div class="err" role="alert" style="margin-bottom:10px">${esc(m.err)}</div>`:'';
+    let corpo;
+    if(m.fase==='ok')corpo=`<div class="note" style="background:var(--ok-soft);margin-bottom:12px">Pronto. A senha de ${esc(nm)} foi definida.</div>
+      <p style="margin:0 0 10px">Passe para a pessoa:<br>Usuário <b>${esc(lg)}</b><br>Senha provisória <b class="num">${esc(m.senha)}</b></p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="rs-copiar" data-k="msg">Copiar mensagem</button><button class="btn primary" data-act="close-modal">Fechar</button></div>`;
+    else if(m.fase==='existe')corpo=`<p style="margin:0 0 10px">Esse usuário já tem uma senha guardada no Firebase, e só o próprio console do Firebase consegue apagá-la. São três passos rápidos, e os projetos e o histórico da pessoa não mudam:</p>
+      <ol style="margin:0 0 14px;padding-left:20px;line-height:1.6"><li><a href="https://console.firebase.google.com/project/${esc(proj)}/authentication/users" target="_blank" rel="noopener"><b>Abra a lista de usuários do Firebase</b></a>.</li>
+      <li>Procure <b>${esc(loginEmail(lg))}</b> <button class="link" data-act="rs-copiar" data-k="email" style="font-size:12.5px">(copiar)</button>, clique nos três pontinhos da linha e em <b>Excluir conta</b>.</li>
+      <li>Volte aqui e clique em <b>Já excluí, definir a nova senha</b>.</li></ol>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="rs-voltar">Voltar</button><button class="btn primary" data-act="rs-definir">Já excluí, definir a nova senha</button></div>`;
+    else corpo=`<div class="field" style="margin-bottom:10px"><label for="rs-senha">Senha provisória (mínimo de 6 caracteres)</label><div class="row tight" style="flex-wrap:nowrap"><input id="rs-senha" type="text" value="${esc(m.senha)}" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn sm" data-act="rs-gerar">Gerar outra</button></div></div>
+      <p class="hint" style="margin:0 0 12px">A pessoa entra com essa senha e depois a troca em Minha senha.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close-modal">Cancelar</button><button class="btn primary" data-act="rs-definir">Definir nova senha</button></div>`;
+    return `<div class="overlay center" data-act="close-overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="Nova senha" style="width:min(520px,100%)">${cab}${err}${corpo}</div></div>`;}
   if(m.type==='senha')return `<div class="overlay center" data-act="close-overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="Trocar minha senha" style="width:min(420px,100%)">
     <h2>Trocar minha senha</h2><p class="muted" style="margin:0 0 14px">Usuário ${esc(user().usuario||'')}</p>
     <div class="err" id="ms-err" hidden></div>
@@ -1636,14 +1756,22 @@ const AUTH_ACT={
     try{const u=FBX.auth.currentUser;await FBX.A.reauthenticateWithCredential(u,FBX.A.EmailAuthProvider.credential(u.email,a));await FBX.A.updatePassword(u,n1);
       UI.modal=null;renderOverlay();toast('Senha alterada');}
     catch(e){t.disabled=false;fail(e&&(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password')?'A senha atual está incorreta.':authMsg(e));}},
-  'eq-senha':async t=>{const id=t.dataset.id,l=loginDe(id),nm=nome(id);
-    const s=prompt(`Nova senha para ${nm} (usuário ${l}), com pelo menos 6 caracteres:`);if(s==null)return;
-    if(s.length<6){alert('A senha precisa ter pelo menos 6 caracteres.');return;}
-    try{const r=await criarLogin(l,s);
-      if(r==='novo'){toast(`Nova senha definida para ${nm}`);}
-      else alert(`Para trocar a senha de ${nm}, primeiro apague o usuário "${l}" no console do Firebase (Authentication > Usuários). Depois clique de novo em Nova senha. Os projetos e o histórico da pessoa continuam intactos.`);}
-    catch(e){alert(authMsg(e));}}
+  'eq-senha':t=>{const id=t.dataset.id;UI.modal={type:'resetsenha',id,senha:gerarSenha(),fase:'form',err:''};renderOverlay();},
+  'rs-gerar':()=>{const m=UI.modal;m.senha=gerarSenha();renderOverlay();},
+  'rs-definir':async t=>{const m=UI.modal,campo=$('#rs-senha');if(campo)m.senha=campo.value.trim();
+    if(m.senha.length<6){m.err='A senha precisa ter pelo menos 6 caracteres.';renderOverlay();return;}
+    t.disabled=true;m.err='';
+    try{const r=await criarLogin(loginDe(m.id),m.senha);m.fase=r==='novo'?'ok':'existe';}
+    catch(e){m.err=authMsg(e);}
+    renderOverlay();},
+  'rs-copiar':async t=>{const m=UI.modal,txt=t.dataset.k==='email'?loginEmail(loginDe(m.id)):`Usuário: ${loginDe(m.id)}\nSenha provisória: ${m.senha}\nDepois de entrar, troque a senha em "Minha senha".`;
+    let ok=false;try{await navigator.clipboard.writeText(txt);ok=true;}catch(e){}
+    toast(ok?'Copiado':'Não foi possível copiar. Selecione e copie manualmente.');},
+  'rs-voltar':()=>{UI.modal.fase='form';renderOverlay();}
 };
+/* senha provisória fácil de ditar: sem letras que se confundem */
+function gerarSenha(){const L='abcdefghjkmnpqrstuvwxyz',N='23456789';const r=n=>crypto.getRandomValues(new Uint32Array(n));
+  const p=[...r(5)].map(x=>L[x%L.length]),q=[...r(3)].map(x=>N[x%N.length]);return p.join('')+q.join('');}
 function bootCloud(){
   CLOUD=true;FBX=window.FB;S=blankCloud('');
   authScreen('carregando');
@@ -2073,15 +2201,43 @@ VIEW_FN.orcamento=function(){
 };
 
 /* ---------- configurações ---------- */
+/* ---------- brindes dentro da ferramenta ---------- */
+/* O painel de brindes é a mesma página brindes.html, aberta aqui dentro. O login é o mesmo e vale para as duas. */
+VIEW_FN.brindes=function(){
+  return `<div class="card" style="padding:0;overflow:hidden"><iframe id="brframe" title="Brindes" src="brindes.html?embed=1#painel" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:0;background:var(--bg)"></iframe></div>
+  <p class="hint" style="margin:8px 0 0">O formulário público para pedir brindes continua em <a href="brindes.html" target="_blank" rel="noopener">brindes.html</a>, aberto para quem não tem usuário.</p>`;
+};
+
+/* ---------- acessos: quem acessa o quê ---------- */
+const ACESSO_CURTO={projetos:'Ver projetos',criar:'Incluir e editar',relatorios:'Relatórios',orcamento:'Orçamento',radar:'Radar'};
+const MODELOS_ACESSO=[['','Aplicar modelo…'],['tudo','Tudo'],['projetos','Só ver projetos'],['brindes','Só brindes']];
+VIEW_FN.acessos=function(){
+  const pessoas=[...S.equipe].sort((x,y)=>(y.papel==='admin')-(x.papel==='admin')||(['gestor'].includes(y.papel)-['gestor'].includes(x.papel))||x.nome.localeCompare(y.nome,'pt-BR'));
+  const linha=u=>{const adm=u.papel==='admin',gest=u.papel==='gestor',eu=u.id===S.usuario,tot=adm||gest;
+    const nm=`<td><div class="row tight" style="flex-wrap:nowrap"><span class="avatar sm" style="background:${adm?'#141A3C':corPessoa(u.id)}">${esc(ini(u.nome))}</span><span><b>${esc(u.nome)}</b>${eu?' (você)':''}<br><small class="muted">${esc(u.usuario||loginDe(u.id))}</small></span></div></td>`;
+    const perfil=`<td>${adm?'<span class="pill pd">Administrador</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" aria-label="Perfil de ${esc(u.nome)}" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil"':''}>${opt('gestor','Gestão',u.papel)}${opt('analista','Analista',u.papel==='brindes'?'analista':u.papel)}${u.papel==='brindes'?opt('brindes','Só brindes',u.papel):''}</select>`}</td>`;
+    const acc=tot?`<td colspan="${ACESSO_MODS.length+(CLOUD?1:0)}" class="muted" style="text-align:center">Acesso total a tudo${CLOUD?', inclusive brindes':''}</td>`
+      :`${ACESSO_MODS.map(m=>`<td style="text-align:center"><input type="checkbox" data-eqa="${esc(u.id)}" data-eqm="${m.id}" aria-label="${esc(u.nome)}: ${m.t}" ${acessoDe(u)[m.id]?'checked':''}></td>`).join('')}
+      ${CLOUD?`<td><select data-eq="${esc(u.id)}" data-eqf="brindes" style="min-width:150px" aria-label="Brindes de ${esc(u.nome)}">${u.papel==='brindes'?'':opt('','Sem acesso',u.brindes||'')}${opt('operador','Operador',u.brindes||'')}${opt('gestor','Gestor de brindes',u.brindes||'')}</select></td>`:''}`;
+    const ext=tot?'<td></td>':`<td><select data-eqpre="${esc(u.id)}" style="min-width:160px" aria-label="Modelo de acesso para ${esc(u.nome)}">${MODELOS_ACESSO.map(([k,l])=>opt(k,l,'')).join('')}</select></td>`;
+    const senha=`<td><button class="btn sm" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></td>`;
+    return `<tr>${nm}${perfil}${acc}${ext}${CLOUD?senha:''}</tr>`;};
+  return `<div class="card"><h2>Quem acessa o quê</h2>
+    <p class="hint" style="margin:-6px 0 12px">Marque o que cada pessoa pode abrir. A mudança vale na hora e pode ser desfeita quando quiser. Quem fica sem nenhum item do sistema e com acesso a brindes entra só em brindes. A gestão e o administrador sempre têm acesso total.</p>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:1080px"><thead><tr><th>Pessoa</th><th>Perfil</th>${ACESSO_MODS.map(m=>`<th style="text-align:center" title="${esc(m.d)}">${ACESSO_CURTO[m.id]}</th>`).join('')}${CLOUD?'<th>Brindes</th>':''}<th>Atalho</th>${CLOUD?'<th>Senha</th>':''}</tr></thead>
+    <tbody>${pessoas.map(linha).join('')}</tbody></table></div>
+    <p class="hint" style="margin:10px 0 0">Para incluir ou remover pessoas, e mudar nomes, use <button class="link" data-act="go" data-v="config" style="font-size:12.5px">Configurações</button>. Ninguém altera o próprio perfil nem remove o próprio acesso.</p></div>`;
+};
+
 VIEW_FN.config=function(){
   const c=S.config;
   return `<div class="grid g2">
-  <div class="card"><h2>Equipe e perfis</h2><p class="hint" style="margin:-6px 0 12px">Gestão vê toda a carteira, lança orçamento e altera configurações. Analistas cadastram e acompanham projetos.${CLOUD?' Você cria o usuário e a senha inicial de cada pessoa. Ela pode trocar a senha depois, em Minha senha. Em cada pessoa que não é da gestão, marque os itens do sistema que ela pode usar. Sem nenhum item marcado, ela entra só em brindes (ex.: estagiário). Em Brindes, o operador separa e entrega pedidos e conta o estoque; o gestor de brindes também aceita pedidos e cadastra itens.':''}</p>
+  <div class="card"><h2>Equipe e perfis</h2><p class="hint" style="margin:-6px 0 12px">Gestão vê toda a carteira, lança orçamento e altera configurações. Analistas cadastram e acompanham projetos.${CLOUD?' Você cria o usuário e a senha inicial de cada pessoa. Ela pode trocar a senha depois, em Minha senha. O que cada pessoa pode abrir (projetos, relatórios, orçamento, Radar e brindes) fica na tela <button class="link" data-act="go" data-v="acessos" style="font-size:12.5px">Acessos</button>, que dá para mudar a qualquer momento.':''}</p>
     ${[...S.equipe].sort((a,b)=>(b.papel==='admin')-(a.papel==='admin')).map(u=>{const adm=u.papel==='admin',eu=u.id===S.usuario;
       return `<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><span class="avatar" style="background:${adm?'#141A3C':corPessoa(u.id)}">${esc(ini(u.nome))}</span><div style="flex:1 1 180px;min-width:0"><input type="text" value="${esc(u.nome)}" data-eq="${esc(u.id)}" data-eqf="nome" aria-label="Nome" ${adm&&!eu?'disabled':''}>${CLOUD?`<div class="hint" style="margin-top:2px">Usuário: <b>${esc(u.usuario||loginDe(u.id))}</b>${eu?' (você)':''} <button class="link" style="font-size:12.5px;margin-left:6px" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></div>`:''}</div>
       ${adm?'<span class="pill pd" title="Perfil fixo: não pode ser alterado nem removido" style="white-space:nowrap">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" style="width:auto" aria-label="Perfil" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil, para não perder o acesso"':''}>${opt('gestor','Gestão',u.papel)}${opt('analista','Analista',u.papel)}${CLOUD||u.papel==='brindes'?opt('brindes','Só brindes',u.papel):''}</select>`}
       <button class="icon-btn" data-act="eq-del" data-id="${esc(u.id)}" ${adm||S.equipe.length<2||(CLOUD&&eu)?'disabled':''} aria-label="Remover pessoa">×</button>
-      <div style="flex-basis:100%;margin:0 0 6px 46px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center">${adm||u.papel==='gestor'?'<span class="hint">Acesso total a todos os itens do sistema e a brindes</span>':`${ACESSO_MODS.map(m=>`<label title="${esc(m.d)}" style="display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" data-eqa="${esc(u.id)}" data-eqm="${m.id}" ${acessoDe(u)[m.id]?'checked':''}>${m.t}</label>`).join('')}${CLOUD?`<select data-eq="${esc(u.id)}" data-eqf="brindes" style="width:auto" aria-label="Acesso a brindes">${u.papel==='brindes'?'':opt('','Brindes: sem acesso',u.brindes||'')}${opt('operador','Brindes: operador',u.brindes||'')}${opt('gestor','Brindes: gestor',u.brindes||'')}</select>`:''}`}</div></div>`;}).join('')}
+      </div>`;}).join('')}
     ${CLOUD?`<p class="hint" style="margin:6px 0 0">Ninguém altera o próprio perfil nem remove o próprio acesso. ${adminInfo()?'O administrador do sistema tem perfil fixo.':'Crie um administrador com perfil fixo em <button class="link" data-act="sis-go" data-tab="admin" style="font-size:12.5px">Sistema > Administração</button>.'}</p>`:''}
     <div class="row" style="margin-top:12px"><input type="text" id="eq-nome" placeholder="Nome da pessoa" style="flex:1 1 160px;width:auto">${CLOUD?'<input type="text" id="eq-login" placeholder="Usuário (ex.: ana.lima)" autocapitalize="none" spellcheck="false" style="flex:1 1 150px;width:auto"><input type="password" id="eq-senha" placeholder="Senha inicial" autocomplete="new-password" style="flex:1 1 130px;width:auto">':''}<select id="eq-papel" style="width:auto">${opt('analista','Analista','analista')}${opt('gestor','Gestão','')}${CLOUD?opt('brindes','Só brindes',''):''}</select>${CLOUD?`<select id="eq-brindes" style="width:auto" aria-label="Acesso a brindes">${opt('','Brindes: sem acesso','')}${opt('operador','Brindes: operador','')}${opt('gestor','Brindes: gestor','')}</select>`:''}<button class="btn sm primary" data-act="eq-add">Adicionar</button></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px"><span class="hint" style="margin:0">Acessos (para Analista):</span>${ACESSO_MODS.map(m=>`<label title="${esc(m.d)}" style="display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" id="eq-ac-${m.id}" checked>${m.t}</label>`).join('')}</div></div>
@@ -2319,6 +2475,10 @@ const NOTAS=[
     'Calendário virou Programação, com três abas sobre os mesmos projetos: Calendário, Linha do tempo e Quadro de status. Eventos de 8 dias ou mais aparecem no calendário só na abertura e no encerramento, e ficam listados em Eventos em curso, inclusive os iniciados em meses anteriores. Há modos de exibição (todos, só pontuais, só longa duração, aberturas e encerramentos, períodos completos) e visões por mês, semana e agenda.',
     'Linha do tempo com barras e marcadores, linha de hoje, eventos simultâneos, zoom (semana, mês, trimestre, semestre, ano) e agrupamento por categoria, local ou responsável. Eventos ao mesmo tempo não são tratados como conflito.',
     'Quadro de status com os cinco status BACKLOG, PAUSA, EM ANDAMENTO, EM VALIDAÇÃO e FINALIZADO, e indicadores clicáveis. O status é escolhido pela equipe no cartão do projeto ou no formulário e fica separado da situação do evento (Previsto, Em curso, Encerrado, Sem data definida), que é calculada pelas datas. Sem status escolhido, vale a etapa: Concluído = Finalizado, Em execução = Em andamento. Os filtros valem para as três abas.',
+    'Nova tela Acessos (só para a gestão): uma tabela com todas as pessoas e o que cada uma pode abrir (ver projetos, incluir e editar, relatórios, orçamento, Radar e brindes). As mudanças valem na hora e podem ser desfeitas quando quiser. Há modelos prontos (Tudo, Só ver projetos, Só brindes).',
+    'Brindes agora abre dentro da ferramenta, como um item do menu, com o mesmo login. O formulário público para pedir brindes continua em brindes.html.',
+    'Nova senha em passos guiados: a gestão gera uma senha provisória, e quando o usuário já existe o sistema mostra o link direto para o Firebase e os três passos para liberar a troca.',
+    'Projetos agora abre em abas, como a planilha do PAC: Visão geral, PJ-Atacado e Varejo, Private, RPPS-Gov, Coligadas, Novos Canais, PF-Estilo e Varejo, Ações MKT, Pequenas despesas, Cultura / Rouanet, Esporte e Mobilizações. Cada aba mostra o consumo mês a mês (JAN a DEZ, com total e percentual) e dá para trocar para a lista de lançamentos, com as colunas da planilha. A Visão geral traz o consumo por área e por item orçamentário. A lista de projetos de antes continua no botão Lista.',
     'Novo perfil Só brindes, para quem deve entrar apenas no painel de brindes (por exemplo, estagiários), sem ver projetos. Em Configurações, cada pessoa pode ter acesso a brindes como operador ou gestor de brindes.',
     'Nova página brindes.html: formulário aberto, sem login, para pedir brindes, e painel logado com pedidos, estoque, inventário, movimentações e relatórios por área.',
     'As regras do Firestore ganharam a parte de brindes, do Radar e do acesso por item. Tudo o que já existia continua igual.',
@@ -2842,6 +3002,7 @@ const ACT={
   'cal-mv':t=>{moveRef(+t.dataset.n);renderView();},
   'cal-today':()=>{UI.cal=today().slice(0,7);UI.calSel=today();renderView();},
   'cal-day':t=>{UI.calSel=t.dataset.d;UI.cal=UI.calSel.slice(0,7);renderView();},
+  'proj-aba':t=>{UI.proj.aba=t.dataset.aba;UI.proj.modo='abas';renderView();},
   'prog-tab':t=>{UI.prog.tab=t.dataset.tab;renderView();},
   'prog-adv':()=>{UI.prog.adv=!UI.prog.adv;renderView();},
   'prog-limpar':()=>{const m=!isGestor();UI.calf={q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:UI.calf.pend,meus:m};renderView();},
@@ -2953,6 +3114,12 @@ function onField(e){
   if(ds.cfg!==undefined&&e.type==='change'){const v=parseValor(t.value);if(v>0){S.config[ds.cfg]=v;t.value=fmtInput(v);persist();render();toast('Limite atualizado');}return;}
   if(ds.orcitem!==undefined&&e.type==='change'){const o=S.orcamento.find(x=>x.id===ds.orcitem);if(!o||!isGestor())return;
     o.item=t.value==='550'?'550':'520';persist();render();toast(`Lançamento movido para o item ${ITENS.find(x=>x.id===o.item).cod}`);return;}
+  if(ds.eqpre!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqpre),k=t.value;if(!u||['admin','gestor'].includes(u.papel)||!k)return;
+    const cur=acessoDe(u);
+    if(k==='tudo'){u.papel='analista';u.acesso=Object.fromEntries(ACESSO_MODS.map(m=>[m.id,true]));}
+    else if(k==='projetos'){u.papel='analista';u.acesso=Object.fromEntries(ACESSO_MODS.map(m=>[m.id,m.id==='projetos']));}
+    else if(k==='brindes'){if(!u.brindes)u.brindes='operador';u.papel='brindes';delete u.acesso;}
+    persist();render();toast(`${u.nome}: ${MODELOS_ACESSO.find(x=>x[0]===k)[1].toLowerCase()}`);return;}
   if(ds.eqa!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqa);if(!u||['admin','gestor'].includes(u.papel))return;
     const a=acessoDe(u);a[ds.eqm]=t.checked;
     if(t.checked&&['criar','relatorios'].includes(ds.eqm))a.projetos=true;
