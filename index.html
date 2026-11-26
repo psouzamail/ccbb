@@ -296,7 +296,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 
 /* Calendário */
 .cal-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.cal-head h2{margin:0 auto 0 4px;font-size:20px;text-transform:capitalize}
+.cal-head h2{margin:0 auto 0 4px;font-size:20px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--line);gap:1px}
 .cal .dh{background:var(--surface-2);font-size:12px;font-weight:800;color:var(--muted);padding:7px 8px}
 .cal .d{background:var(--surface);min-height:108px;padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;min-width:0}
@@ -310,6 +310,45 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .ev.pend{background:transparent;color:var(--ink-2);border:1px dashed var(--muted)}
 .ev.pend.late{border-color:var(--bad);color:var(--bad)}
 .more{font-size:11px;color:var(--muted);font-weight:700}
+.ev.mk{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--azul);font-weight:700}
+.cal .d.today{box-shadow:inset 0 0 0 2px var(--amarelo)}
+.cal .d.today.sel{box-shadow:inset 0 0 0 2px var(--azul)}
+.cal.wk .d{min-height:220px}
+.ag-dia h3{margin:14px 0 6px;font-size:15px}.ag-dia h3 small{color:var(--muted);font-weight:600;text-transform:capitalize}
+.prog-tabs{display:flex;width:100%;max-width:520px}.prog-tabs button{flex:1;padding:10px 12px;font-size:14px}
+.filters input[type=search]{min-width:200px}
+/* Quadro de status */
+.kp-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.kp{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:8px 12px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.kp .l{font-size:12px;font-weight:700;color:var(--muted)}.kp .v{font-size:22px;font-weight:800}
+.kp:hover{border-color:var(--azul)}.kp.on{border-color:var(--azul);box-shadow:inset 0 0 0 1px var(--azul);background:var(--azul-soft)}
+.kb{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px;align-items:start}
+.kcol{background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--c,var(--muted));border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kcol h3{margin:0;font-size:12.5px;letter-spacing:.03em;display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--ink)}
+.kcol .ct{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px}
+.kcard{display:flex;flex-direction:column;gap:5px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;font:inherit;color:var(--ink);width:100%}
+.kcard:hover{border-color:var(--azul)}.kcard .kn{font-weight:800;font-size:13.5px;line-height:1.25}.kcard .km{font-size:12px;color:var(--ink-2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+/* Linha do tempo */
+.tl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.tl-in{min-width:880px}
+.tl-h,.tl-row{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.tl-h{background:var(--surface-2);border-bottom:1px solid var(--line);position:sticky;top:0}
+.tl-hl{padding:8px 10px;font-size:12px;font-weight:800;color:var(--muted)}
+.tl-hc{position:relative;height:34px}.tl-hc span{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:4px;font-size:11px;font-weight:700;color:var(--muted);border-left:1px solid var(--line);overflow:hidden;white-space:nowrap}
+.tl-hj{position:absolute;top:2px;transform:translateX(-50%);background:var(--bad);color:#fff;font-size:10px;padding:0 5px;border-radius:5px}
+.tl-body{position:relative}
+.tl-lines{position:absolute;left:230px;right:0;top:0;bottom:0;pointer-events:none}.tl-lines i{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}.tl-lines i.hj{border-left:2px solid var(--bad);z-index:2}
+.tl-row{border-bottom:1px solid var(--line);min-height:40px}
+.tl-lb{padding:6px 10px;display:flex;flex-direction:column;gap:1px;min-width:0;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:3}
+.tl-lb .linkish{text-align:left;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-lb small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-tr{position:relative;min-height:40px}
+.tl-bar{position:absolute;top:11px;height:18px;border-radius:6px;border:0;cursor:pointer;min-width:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.tl-bar.cl{border-top-left-radius:0;border-bottom-left-radius:0}.tl-bar.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.tl-mk{position:absolute;top:13px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.tl-bar:hover,.tl-mk:hover,.tl-bar:focus-visible,.tl-mk:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+.tl-gh{background:var(--surface-2);border-bottom:1px solid var(--line);position:relative;z-index:3}.tl-gh div{padding:6px 10px;font-weight:800;font-size:12.5px}
+.tl-dn{background:var(--bg)}.tl-dc{display:flex;height:14px;margin:0}.tl-dc i{flex:1;background:var(--azul)}
+@media(max-width:760px){.kb{grid-template-columns:repeat(5,230px)}.tl-h,.tl-row{grid-template-columns:150px minmax(0,1fr)}.tl-lines{left:150px}.cal .d{min-height:78px}.filters input[type=search]{min-width:0;width:100%}}
 
 /* Gráficos */
 .chart{width:100%;height:auto;display:block}
@@ -768,6 +807,29 @@ const mine=p=>p.responsaveis.includes(S.usuario);
 const podeEditar=p=>isGestor()||mine(p);
 function orcAno(ano){if(!can('orcamento'))return 0;return S.orcamento.filter(o=>o.ano===ano).reduce((a,o)=>a+(o.tipo==='reducao'?-o.valor:o.valor),0);}
 const projAno=()=>S.projetos.filter(p=>p.ano===S.anoAtivo);
+/* Itens orçamentários do PAC que fazem parte do sistema (a rubrica de publicidade fica de fora).
+   Lançamentos antigos, sem o campo "item", contam no 520. */
+const ITENS=[
+  {id:'520',cod:'75.858.520',nome:'Ação promocional e patrocínio',nats:['promo','direto','inc_cultura','inc_esporte']},
+  {id:'550',cod:'75.826.550',nome:'Mobilização',nats:['mobilizacao']}];
+const itemDe=o=>o.item==='550'?'550':'520';
+const orcItem=(ano,id)=>can('orcamento')?S.orcamento.filter(o=>o.ano===ano&&itemDe(o)===id).reduce((a,o)=>a+(o.tipo==='reducao'?-o.valor:o.valor),0):0;
+const compItem=(list,id)=>{const pn=porNat(list);return ITENS.find(i=>i.id===id).nats.reduce((a,n)=>a+(pn[n]||0),0);};
+/* Quadro por item orçamentário: total dos itens, cada item separado e, dentro dele, as naturezas da verba */
+function boxesItens(ano,list,{nat=true}={}){
+  const pn=porNat(list);
+  const lin=ITENS.map(it=>{const v=orcItem(ano,it.id),c=compItem(list,it.id);return{it,v,c,s:v-c};});
+  const T=lin.reduce((a,x)=>({v:a.v+x.v,c:a.c+x.c,s:a.s+x.s}),{v:0,c:0,s:0});
+  const bloco=(tit,sub,x,corpo,forte)=>`<div style="border:${forte?'2px solid var(--azul)':'1px solid var(--line)'};border-radius:12px;padding:14px 16px;background:var(--surface)">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><b>${tit}</b><small class="muted">${sub}</small></div>
+    <div class="num" style="font-size:20px;font-weight:700;margin-top:6px">${brl(x.c)} <span class="muted" style="font-size:14px;font-weight:400">de ${brl(x.v)}${x.v?` · ${pctf(x.c/x.v)}`:''}</span></div>
+    <div class="bar thin" style="margin:8px 0"><span style="width:${Math.min(100,x.v?x.c/x.v*100:0)}%;background:${x.s<0?'var(--bad)':'var(--azul)'}"></span></div>
+    <div class="muted" style="font-size:13.5px">${x.v?`Disponível <b class="num" style="${x.s<0?'color:var(--bad)':''}">${brl(x.s)}</b>`:'Sem orçamento lançado neste item'}</div>${corpo||''}</div>`;
+  const corpoNat=it=>{if(!nat)return '';const itens=it.nats.map(n=>({label:NATMAP[n].curto,v:pn[n]||0,c:NATMAP[n].cor}));
+    return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">${itens.some(i=>i.v)?hbars(itens,{total:(lin.find(l=>l.it===it).v)||(lin.find(l=>l.it===it).c)||1}):'<div class="muted" style="font-size:13.5px">Nenhum projeto neste item.</div>'}</div>`;};
+  return `<div style="display:grid;gap:12px">${bloco('Total dos dois itens','soma dos itens orçamentários',T,'',true)}
+    <div class="grid g2">${lin.map(x=>bloco(x.it.nome,`Item orçamentário ${x.it.cod}`,x,corpoNat(x.it))).join('')}</div></div>`;
+}
 const comprometido=(list=projAno())=>list.filter(ativo).reduce((a,p)=>a+valor(p),0);
 function porNat(list){const m={};NAT.forEach(x=>m[x.id]=0);list.filter(ativo).forEach(p=>p.rubricas.forEach(r=>m[r.natureza]=(m[r.natureza]||0)+(+r.valor||0)));return m;}
 function natsDoProjeto(p){const m={};p.rubricas.forEach(r=>m[r.natureza]=(m[r.natureza]||0)+(+r.valor||0));return Object.keys(m).sort((a,b)=>m[b]-m[a]);}
@@ -838,12 +900,12 @@ function pdMeter(ym,extra=0,excl=null){
 
 /* ---------- estado de interface ---------- */
 const UI={view:'painel',f:{q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',mes:'',meus:false},drawer:null,modal:null,form:null,formErr:null,demNew:false,
-  exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,calf:{nat:'',resp:'',pend:true,meus:false},
+  exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
   rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},sis:'notas'};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- estrutura ---------- */
-const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Calendário'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
+const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Programação'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
 function subtitulo(){
   const g=isGestor(),u=user();
   if(UI.view==='painel'&&!can('projetos'))return 'Itens do sistema liberados para o seu usuário.';
@@ -852,7 +914,7 @@ function subtitulo(){
     novo:UI.form&&UI.form.id?'Altere os dados e salve.':'Cadastre um projeto guarda-chuva e suas rubricas de verba.',
     acompanhamento:'Progresso, etapa e pendências de cada projeto.',
     indicadores:'Resultados de público, empregos e redes depois do evento.',
-    calendario:'Eventos e pendências no mês.',
+    calendario:'Calendário, linha do tempo e status dos eventos.',
     relatorios:'Comparativos, gráficos e exportação.',
     radar:'Cases, notícias e artigos de marketing e marca, selecionados pela gestão.',
     orcamento:g?'Lançamento anual e ajustes do orçamento total.':'Consulta do orçamento total. Só a gestão faz alterações.',
@@ -988,7 +1050,7 @@ function filtrar(list,f){
     if(f.mes&&!noMes(p,f.mes))return false;
     return true;});
 }
-const segBtn=(obj,key,val,label)=>`<button class="${UI[obj][key]===val?'on':''}" data-act="seg" data-o="${obj}" data-k="${key}" data-val='${JSON.stringify(val)}'>${label}</button>`;
+const segBtn=(obj,key,val,label)=>`<button aria-pressed="${UI[obj][key]===val}" class="${UI[obj][key]===val?'on':''}" data-act="seg" data-o="${obj}" data-k="${key}" data-val='${JSON.stringify(val)}'>${label}</button>`;
 VIEW_FN.projetos=function(){
   const f=UI.f;
   const dems=[...new Set([...S.config.demandantes,...S.projetos.map(p=>p.demandante)])];
@@ -1046,6 +1108,7 @@ function drawerHTML(p){
     <div class="row tight">${pode?`<button class="btn sm" data-act="edit" data-id="${p.id}">Editar dados</button><button class="btn sm" data-act="dup" data-id="${p.id}">Duplicar</button><button class="btn sm danger" data-act="del" data-id="${p.id}">Excluir</button>`:'<span class="muted" style="font-size:13px">Somente leitura: você não é responsável por este projeto.</span>'}</div></div>
   <h2 class="dr-title">${esc(p.nome)}</h2>
   <div class="row tight">${etapaPill(p.etapa)}${s.t!==p.etapa?pill(s.k,s.t):''}${temPD(p)?PDPILL():''}${pill('neutral','Orçamento '+p.ano)}</div>
+  ${ativo(p)?`<div class="row tight" style="margin:8px 0"><label for="dr-prod" style="font-size:13px;font-weight:700">Status de produção</label><select id="dr-prod" data-prod="${p.id}" ${pode?'':'disabled'} style="max-width:200px">${PROD.map(x=>opt(x.id,x.n,prodDe(p))).join('')}</select>${sitPill(sitTemp(p,today()))}</div>`:''}
   ${p.descricao?`<p class="dr-desc">${esc(p.descricao)}</p>`:''}
   <dl class="facts">
     <div><dt>Área demandante</dt><dd>${esc(p.demandante)}</dd></div>
@@ -1194,6 +1257,7 @@ VIEW_FN.novo=function(){
       <div class="field"><label for="f-dem">Área demandante</label><select id="f-dem" data-f="demandante">${dems.map(x=>opt(x,x,d.demandante)).join('')}<option value="__novo">+ Nova categoria…</option></select>
         ${UI.demNew?`<div class="row tight" style="margin-top:6px"><input type="text" id="dem-new" placeholder="Nome da nova área" style="flex:1;width:auto"><button class="btn sm primary" data-act="dem-new-save">Adicionar</button><button class="btn sm" data-act="dem-new-cancel">Cancelar</button></div>`:''}</div>
       <div class="field"><label for="f-etapa">Etapa</label><select id="f-etapa" data-f="etapa">${ETAPAS.map(e=>opt(e,e,d.etapa)).join('')}</select></div>
+      <div class="field"><label for="f-prod">Status de produção</label><select id="f-prod" data-f="producao">${PROD.map(x=>opt(x.id,x.n,prodDe(d))).join('')}</select></div>
       <div class="field"><label for="f-ano">Ano do orçamento</label><select id="f-ano" data-f="ano">${[...new Set([...anosDisponiveis(),S.anoAtivo+1])].sort().map(a=>opt(a,a,d.ano)).join('')}</select><span class="hint">Define em qual orçamento global o valor é abatido.</span></div>
       <div class="field span2"><label for="f-desc">Descrição</label><textarea id="f-desc" data-f="descricao" placeholder="Resumo do projeto, contrapartidas, observações">${esc(d.descricao)}</textarea></div>
     </div></div>
@@ -1237,6 +1301,7 @@ function salvarForm(){
   d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;});
   d.ano=+d.ano;
   const novo=!d.id;
+  ajustaProd(d,novo?null:(S.projetos.find(p=>p.id===d.id)||{}).etapa);
   if(novo){d.id=uid();d.criadoEm=today();d.criadoPor=S.usuario;d.historico=[];log(d,'Projeto cadastrado');S.projetos.push(d);}
   else{log(d,'Dados do projeto atualizados');const i=S.projetos.findIndex(p=>p.id===d.id);S.projetos[i]=d;}
   syncAuto(d);persist();
@@ -1639,50 +1704,259 @@ function aplicarImport(modo){
   toast(partes.join('. '));
 }
 
-/* ---------- calendário ---------- */
-VIEW_FN.calendario=function(){
-  if(!UI.cal)UI.cal=today().slice(0,7);
-  if(!UI.calSel)UI.calSel=today();
-  const cf=UI.calf,[y,m]=UI.cal.split('-').map(Number),first=new Date(y,m-1,1),hj=today();
-  const start=new Date(y,m-1,1-first.getDay());
-  let list=S.projetos.filter(ativo);
-  if(cf.meus)list=list.filter(mine);
-  if(cf.resp)list=list.filter(p=>p.responsaveis.includes(cf.resp));
-  if(cf.nat)list=list.filter(p=>p.rubricas.some(r=>r.natureza===cf.nat));
-  const dayItems=d=>{
-    const evs=list.filter(p=>{const a=p.datas.inicio,b=fimEvento(p);return a&&a<=d&&b>=d;});
-    const pds=cf.pend?list.flatMap(p=>p.pendencias.filter(x=>!x.feita&&x.data===d).map(x=>({p,x}))):[];
-    return{evs,pds};};
-  let cells='';
-  for(let i=0;i<42;i++){
-    const dt=new Date(start);dt.setDate(start.getDate()+i);const d=iso(dt);
-    const{evs,pds}=dayItems(d);
-    const items=[...evs.map(p=>{const n=NATMAP[natsDoProjeto(p)[0]]||NAT[0];return `<span class="ev" style="background:${n.cor};color:${n.tx}" title="${esc(p.nome)}">${esc(p.nome)}</span>`;}),
-      ...pds.map(({p,x})=>`<span class="ev pend ${x.data<hj?'late':''}" title="${esc(x.titulo)}: ${esc(p.nome)}">${esc(x.titulo)}</span>`)];
-    cells+=`<div class="d ${dt.getMonth()!==m-1?'out':''} ${d===hj?'today':''} ${d===UI.calSel?'sel':''}" data-act="cal-day" data-d="${d}" tabindex="0" role="button" aria-label="${fd(d)}: ${evs.length} eventos, ${pds.length} pendências"><span class="n num">${dt.getDate()}</span>${items.slice(0,3).join('')}${items.length>3?`<span class="more">+${items.length-3} mais</span>`:''}</div>`;
-  }
-  const sel=dayItems(UI.calSel);
-  const lim=addDays(hj,30);
-  const agenda=[];list.forEach(p=>{if(p.datas.inicio&&p.datas.inicio>=hj&&p.datas.inicio<=lim)agenda.push({d:p.datas.inicio,t:'Início do evento',p});
-    if(cf.pend)pendAbertas(p).forEach(x=>{if(x.data<=lim)agenda.push({d:x.data,t:x.titulo,p,pend:true});});});
-  agenda.sort((a,b)=>a.d.localeCompare(b.d));
-  return `<div class="filters">
+/* ---------- programação: calendário, linha do tempo e quadro de status ----------
+   Uma só base de dados (os projetos). Status de produção e situação temporal são coisas diferentes:
+   o status é registrado pela equipe; a situação (previsto, em curso, encerrado) é calculada pelas datas. */
+const PROD=[
+  {id:'backlog',t:'BACKLOG',n:'Backlog',g:'○',c:'var(--muted)'},
+  {id:'pausa',t:'PAUSA',n:'Pausa',g:'❚❚',c:'var(--warn)'},
+  {id:'andamento',t:'EM ANDAMENTO',n:'Em andamento',g:'▶',c:'var(--azul)'},
+  {id:'validacao',t:'EM VALIDAÇÃO',n:'Em validação',g:'◆',c:'var(--n-cultura)'},
+  {id:'finalizado',t:'FINALIZADO',n:'Finalizado',g:'✓',c:'var(--ok)'}];
+const PRODMAP=Object.fromEntries(PROD.map(x=>[x.id,x]));
+/* Sem status registrado, vale a etapa: Concluído = Finalizado; Em execução = Em andamento */
+const prodDe=p=>PRODMAP[p.producao]?p.producao:(p.etapa==='Concluído'?'finalizado':'andamento');
+/* Concluir o projeto finaliza a produção; reabrir um projeto concluído tira a produção de Finalizado */
+function ajustaProd(o,antes){
+  if(o.etapa==='Concluído')o.producao='finalizado';
+  else if(antes==='Concluído'&&o.producao==='finalizado')o.producao='andamento';
+}
+const SITS={previsto:'Previsto',curso:'Em curso',encerrado:'Encerrado',semdata:'Sem data definida'};
+function sitTemp(p,hj){const a=p.datas.inicio;if(!a)return 'semdata';return hj<a?'previsto':hj>fimEvento(p)?'encerrado':'curso';}
+const sitPill=s=>pill({previsto:'neutral',curso:'ok',encerrado:'neutral',semdata:'warn'}[s],SITS[s]);
+const LONGA_DIAS=8;
+const durDias=p=>p.datas.inicio?diffDays(p.datas.inicio,fimEvento(p))+1:0;
+const tipoDur=p=>!p.datas.inicio?'':durDias(p)>=LONGA_DIAS?'longa':'pontual';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const DOWL=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const natPrincipal=p=>NATMAP[natsDoProjeto(p)[0]]||NAT[0];
+const periodoTxt=p=>!p.datas.inicio?'Sem data definida':fimEvento(p)>p.datas.inicio?`${fd(p.datas.inicio).slice(0,5)} a ${fd(fimEvento(p)).slice(0,5)}/${fimEvento(p).slice(2,4)}`:fd(p.datas.inicio);
+
+/* ----- base e filtros compartilhados ----- */
+function indPred(k,p,hj){
+  const lim=addDays(hj,30),s=sitTemp(p,hj);
+  if(k==='curso')return s==='curso';
+  if(k==='prox')return s==='previsto'&&p.datas.inicio<=lim;
+  if(k==='enc')return s==='curso'&&fimEvento(p)<=lim;
+  if(k&&k.startsWith('p:'))return prodDe(p)===k.slice(2);
+  return true;
+}
+function progLista({ind=true}={}){
+  const cf=UI.calf,hj=today(),q=semAc(cf.q||'');
+  return S.projetos.filter(p=>{
+    if(!ativo(p))return false;
+    if(cf.meus&&!mine(p))return false;
+    if(cf.resp&&!p.responsaveis.includes(cf.resp))return false;
+    if(cf.nat&&!p.rubricas.some(r=>r.natureza===cf.nat))return false;
+    if(cf.dem&&p.demandante!==cf.dem)return false;
+    if(cf.uf&&!p.localidades.includes(cf.uf))return false;
+    if(cf.dur&&tipoDur(p)!==cf.dur)return false;
+    if(cf.prod&&prodDe(p)!==cf.prod)return false;
+    if(cf.sit&&sitTemp(p,hj)!==cf.sit)return false;
+    if(ind&&cf.ind&&!indPred(cf.ind,p,hj))return false;
+    if(q&&!semAc(p.nome+' '+p.demandante+' '+(p.descricao||'')).includes(q))return false;
+    return true;});
+}
+function filtrosAtivos(){const cf=UI.calf;return ['q','resp','nat','dem','uf','dur','prod','sit','ind'].filter(k=>cf[k]).length+(cf.meus!==!isGestor()?1:0);}
+function progFiltros(){
+  const cf=UI.calf,P=UI.prog,n=filtrosAtivos();
+  const dems=[...new Set(S.projetos.map(p=>p.demandante).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const ufs=[...new Set(S.projetos.flatMap(p=>p.localidades))].sort();
+  const av=['dur','dem','uf'].filter(k=>cf[k]).length;
+  const IND={curso:'Em curso',prox:'Abrem em 30 dias',enc:'Encerram em 30 dias','p:andamento':'Em andamento','p:validacao':'Em validação','p:finalizado':'Finalizados'};
+  return `<div class="filters" id="prog-f">
+    <input type="search" data-calf="q" value="${esc(cf.q)}" placeholder="Buscar por nome" aria-label="Buscar por nome">
     <div class="seg">${segBtn('calf','meus',false,'Todos')}${segBtn('calf','meus',true,'Meus')}</div>
-    <select data-calf="nat" aria-label="Natureza"><option value="">Todas as naturezas</option>${NAT.map(x=>opt(x.id,x.nome,cf.nat)).join('')}</select>
     <select data-calf="resp" aria-label="Responsável"><option value="">Todos os responsáveis</option>${equipeTrab().map(x=>opt(x.id,x.nome,cf.resp)).join('')}</select>
-    <label class="row tight" style="font-size:13.5px;font-weight:600"><input type="checkbox" data-calf="pend" ${cf.pend?'checked':''}> Mostrar pendências</label>
+    <select data-calf="nat" aria-label="Categoria"><option value="">Todas as categorias</option>${NAT.map(x=>opt(x.id,x.nome,cf.nat)).join('')}</select>
+    <select data-calf="prod" aria-label="Status de produção"><option value="">Todos os status</option>${PROD.map(x=>opt(x.id,x.n,cf.prod)).join('')}</select>
+    <select data-calf="sit" aria-label="Situação temporal"><option value="">Qualquer situação</option>${Object.entries(SITS).map(([k,v])=>opt(k,v,cf.sit)).join('')}</select>
+    <button class="btn sm" data-act="prog-adv" aria-expanded="${!!P.adv}">Mais filtros${av?` (${av})`:''}</button>
+    <button class="btn sm" id="prog-clear" data-act="prog-limpar" ${n?'':'hidden'}>Limpar filtros</button>
   </div>
-  <div class="card">
-    <div class="cal-head"><button class="btn sm" data-act="cal-mv" data-n="-1" aria-label="Mês anterior">‹</button><button class="btn sm" data-act="cal-mv" data-n="1" aria-label="Próximo mês">›</button><h2>${MESES[m-1]} de ${y}</h2><button class="btn sm" data-act="cal-today">Hoje</button></div>
-    <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
-    <div class="bar-legend" style="margin-top:12px">${NAT.map(x=>`<span><i class="dot" style="background:${x.cor}"></i>${x.curto}</span>`).join('')}<span><i class="dot" style="border:1px dashed var(--muted)"></i>Pendência</span></div>
+  ${P.adv?`<div class="filters">
+    <select data-calf="dur" aria-label="Duração"><option value="">Qualquer duração</option>${opt('pontual','Pontuais (até '+(LONGA_DIAS-1)+' dias)',cf.dur)}${opt('longa','Longa duração ('+LONGA_DIAS+' dias ou mais)',cf.dur)}</select>
+    <select data-calf="dem" aria-label="Área demandante"><option value="">Todas as áreas</option>${dems.map(x=>opt(x,x,cf.dem)).join('')}</select>
+    <select data-calf="uf" aria-label="Local"><option value="">Todos os locais</option>${ufs.map(x=>opt(x,(UFS.find(u=>u[0]===x)||[])[1]?`${x}, ${UFS.find(u=>u[0]===x)[1]}`:x,cf.uf)).join('')}</select>
+    <label class="row tight" style="font-size:13.5px;font-weight:600"><input type="checkbox" data-calf="pend" ${cf.pend?'checked':''}> Mostrar pendências no calendário</label></div>`:''}
+  ${cf.ind?`<div class="filters"><span class="pill neutral">Indicador: ${IND[cf.ind]||cf.ind}</span><button class="link" data-act="prog-ind-off" style="font-size:13px">Remover</button></div>`:''}`;
+}
+
+/* ----- navegação por período, compartilhada pelas três abas ----- */
+function moveRef(n){
+  const P=UI.prog,ref=parseISO(UI.calSel),unit=P.tab==='time'?P.tl:P.tab==='quadro'?(P.per==='ano'?'ano':'mes'):(P.cview==='semana'?'semana':'mes');
+  if(unit==='semana')UI.calSel=addDays(UI.calSel,7*n);
+  else{const k={mes:1,trim:3,sem:6,ano:12}[unit]*n,novo=iso(new Date(ref.getFullYear(),ref.getMonth()+k,1));
+    UI.calSel=novo.slice(0,7)===today().slice(0,7)?today():novo;}
+  UI.cal=UI.calSel.slice(0,7);
+}
+
+/* ----- calendário ----- */
+const peso={fecha:0,abre:1,pont:2,per:2,pend:3};
+/* Itens de cada dia entre d0 e d1. Evento de longa duração: por padrão só abertura e encerramento */
+function calMapa(lista,modo,pend,d0,d1){
+  const m={};const add=(d,it)=>{if(d>=d0&&d<=d1)(m[d]=m[d]||[]).push(it);};
+  const dias=(p,k)=>{let d=p.datas.inicio<d0?d0:p.datas.inicio;const e=fimEvento(p)>d1?d1:fimEvento(p);for(;d<=e;d=addDays(d,1))add(d,{k,p});};
+  lista.forEach(p=>{const a=p.datas.inicio;if(!a)return;const b=fimEvento(p),longa=tipoDur(p)==='longa',multi=b>a;
+    if(modo==='periodos')return dias(p,'per');
+    if(modo==='pontuais'){if(!longa)dias(p,'pont');return;}
+    if(modo==='marcos'){if(multi){add(a,{k:'abre',p});add(b,{k:'fecha',p});}return;}
+    if(modo==='longa'){if(longa){add(a,{k:'abre',p});add(b,{k:'fecha',p});}return;}
+    if(!longa)dias(p,'pont');else{add(a,{k:'abre',p});add(b,{k:'fecha',p});}});
+  if(pend)lista.forEach(p=>p.pendencias.forEach(x=>{if(!x.feita)add(x.data,{k:'pend',p,x});}));
+  Object.values(m).forEach(a=>a.sort((x,y)=>(peso[x.k]-peso[y.k])||x.p.nome.localeCompare(y.p.nome,'pt-BR')));
+  return m;
+}
+function itemEv(it,hj){
+  const p=it.p,n=natPrincipal(p),a=p.datas.inicio,b=fimEvento(p),at=`data-act="open" data-id="${p.id}"`;
+  if(it.k==='pend')return `<span class="ev pend ${it.x.data<hj?'late':''}" ${at} title="${esc(it.x.titulo)}: ${esc(p.nome)}">${esc(it.x.titulo)}</span>`;
+  if(it.k==='abre'||it.k==='fecha')return `<span class="ev mk" ${at} style="border-left-color:${n.cor}" title="${it.k==='abre'?'Abertura':'Encerramento'}: ${esc(p.nome)}, ${fd(a)} a ${fd(b)}">${it.k==='abre'?'▶ Abre':'■ Encerra'} · ${esc(p.nome)}</span>`;
+  return `<span class="ev" ${at} style="background:${n.cor};color:${n.tx}" title="${esc(p.nome)}, ${fd(a)}${b>a?' a '+fd(b):''}">${esc(p.nome)}</span>`;
+}
+function calCel(d,its,m,hj,max){
+  const dt=parseISO(d),vis=its.slice(0,max),mais=its.length-vis.length;
+  return `<div class="d ${m!=null&&dt.getMonth()!==m-1?'out':''} ${d===hj?'today':''} ${d===UI.calSel?'sel':''}" data-act="cal-day" data-d="${d}" tabindex="0" role="button" aria-label="${fd(d)}${d===hj?', hoje':''}: ${its.length} ${its.length===1?'item':'itens'}"><span class="n num">${dt.getDate()}</span>${vis.map(i=>itemEv(i,hj)).join('')}${mais?`<span class="more">+${mais} ${mais>1?'eventos':'evento'}</span>`:''}</div>`;
+}
+const rotuloIt=it=>it.k==='pend'?`Pendência: ${esc(it.x.titulo)}`:it.k==='abre'?'Abertura':it.k==='fecha'?'Encerramento':`Evento, ${fd(it.p.datas.inicio)}${fimEvento(it.p)>it.p.datas.inicio?' a '+fd(fimEvento(it.p)):''}`;
+function agRow(it,hj){
+  const p=it.p,sp=it.k==='pend'?(it.x.data<hj?pill('bad','Atrasada'):pill('neutral','Pendência')):sitPill(sitTemp(p,hj));
+  return `<button class="pend-row" data-act="open" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(it.k==='pend'?it.x.titulo:p.nome)}</b><small>${it.k==='pend'?esc(p.nome):rotuloIt(it)}</small></span>${sp}</button>`;
+}
+const MODOS=[['padrao','Padrão'],['pontuais','Só pontuais'],['longa','Só longa duração'],['marcos','Aberturas e encerramentos'],['periodos','Períodos completos']];
+function calTab(){
+  const P=UI.prog,cf=UI.calf,hj=today(),lista=progLista(),ref=UI.calSel,y=+ref.slice(0,4),m=+ref.slice(5,7);
+  const mIni=`${y}-${pad(m)}-01`,mFim=iso(new Date(y,m,0)),semana=P.cview==='semana',agenda=P.cview==='agenda';
+  let d0,d1,pe0,pe1,titulo;
+  if(semana){d0=addDays(ref,-parseISO(ref).getDay());d1=addDays(d0,6);pe0=d0;pe1=d1;titulo=`${fdShort(d0)} a ${fdShort(d1)} de ${d1.slice(0,4)}`;}
+  else{d0=addDays(mIni,-parseISO(mIni).getDay());d1=addDays(d0,41);pe0=mIni;pe1=mFim;titulo=`${cap(MESES[m-1])} de ${y}`;}
+  const mapa=calMapa(lista,P.cmode,cf.pend,agenda?mIni:d0,agenda?mFim:d1);
+  let corpo;
+  if(agenda){const ds=Object.keys(mapa).sort();
+    corpo=ds.length?ds.map(d=>`<div class="ag-dia"><h3>${fd(d)} <small>${DOWL[parseISO(d).getDay()]}${d===hj?' · hoje':''}</small></h3>${mapa[d].map(it=>agRow(it,hj)).join('')}</div>`).join(''):'<div class="empty"><b>Nada neste mês com estes filtros.</b>Mude o mês, o modo de exibição ou os filtros.</div>';}
+  else{let cells='';for(let d=d0;d<=d1;d=addDays(d,1))cells+=calCel(d,mapa[d]||[],semana?null:m,hj,semana?14:3);
+    corpo=`<div class="cal${semana?' wk':''}">${DOW.map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`;}
+  const emCurso=P.cmode==='pontuais'?[]:lista.filter(p=>tipoDur(p)==='longa'&&p.datas.inicio<=pe1&&fimEvento(p)>=pe0).sort((a,b)=>fimEvento(a).localeCompare(fimEvento(b))||a.nome.localeCompare(b.nome,'pt-BR'));
+  const lim=P.more.curso?emCurso.length:40;
+  const falta=p=>{const s=sitTemp(p,hj);if(s==='curso'){const k=diffDays(hj,fimEvento(p));return k===0?'encerra hoje':`encerra em ${k} dia${k>1?'s':''}`;}if(s==='previsto'){const k=diffDays(hj,p.datas.inicio);return `abre em ${k} dia${k>1?'s':''}`;}const k=diffDays(fimEvento(p),hj);return `encerrou há ${k} dia${k>1?'s':''}`;};
+  const areaCurso=P.cmode==='pontuais'?'':`<div class="card mt"><h2>Eventos em curso<small>${emCurso.length} ${semana?'nesta semana':'neste mês'}, inclusive os iniciados antes</small></h2>
+    ${emCurso.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Evento</th><th>Categoria</th><th>Início</th><th>Término</th><th>Local</th><th>Situação</th></tr></thead><tbody>
+    ${emCurso.slice(0,lim).map(p=>`<tr class="click" data-act="open" data-id="${p.id}"><td><b>${esc(p.nome)}</b></td><td>${natDots(p)}</td><td class="num">${fd(p.datas.inicio)}</td><td class="num">${fd(fimEvento(p))}</td><td>${ufTags(p.localidades)}</td><td>${sitPill(sitTemp(p,hj))} <small class="muted">${falta(p)}</small></td></tr>`).join('')}</tbody></table></div>
+    ${emCurso.length>lim?`<div style="margin-top:10px"><button class="btn sm" data-act="prog-more" data-col="curso">Mostrar os ${emCurso.length-lim} restantes</button></div>`:''}`:`<div class="empty">Nenhum evento de longa duração (${LONGA_DIAS} dias ou mais) em curso ${semana?'nesta semana':'neste mês'} com estes filtros.</div>`}</div>`;
+  const dia=UI.calSel;
+  const ativosDia=lista.filter(p=>p.datas.inicio&&p.datas.inicio<=dia&&fimEvento(p)>=dia);
+  const pontDia=ativosDia.filter(p=>tipoDur(p)==='pontual'),longaDia=ativosDia.filter(p=>tipoDur(p)==='longa');
+  const pdsDia=cf.pend?lista.flatMap(p=>p.pendencias.filter(x=>!x.feita&&x.data===dia).map(x=>({p,x}))):[];
+  const linha=(p,t)=>`<button class="pend-row" data-act="open" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.nome)}</b><small>${t}</small></span>${sitPill(sitTemp(p,hj))}</button>`;
+  const secDia=(tit,html)=>html?`<h3 class="subh">${tit}</h3>${html}`:'';
+  const ag=calMapa(lista,'padrao',cf.pend,hj,addDays(hj,30));
+  const prox=Object.keys(ag).sort().flatMap(d=>ag[d].map(it=>Object.assign({d},it))).slice(0,12);
+  const semData=lista.filter(p=>!p.datas.inicio).length;
+  return `<div class="card">
+    <div class="cal-head"><button class="btn sm" data-act="cal-mv" data-n="-1" aria-label="Período anterior">‹</button><button class="btn sm" data-act="cal-mv" data-n="1" aria-label="Próximo período">›</button><h2>${titulo}</h2><button class="btn sm" data-act="cal-today">Hoje</button>
+      <div class="seg" role="group" aria-label="Escala do calendário">${segBtn('prog','cview','mes','Mês')}${segBtn('prog','cview','semana','Semana')}${segBtn('prog','cview','agenda','Agenda')}</div></div>
+    <div class="filters" style="margin-bottom:10px"><span class="lbl" style="margin:0">Mostrar</span><div class="seg" role="group" aria-label="O que mostrar">${MODOS.map(([k,l])=>segBtn('prog','cmode',k,l)).join('')}</div></div>
+    ${corpo}
+    <div class="bar-legend" style="margin-top:12px">${NAT.map(x=>`<span><i class="dot" style="background:${x.cor}"></i>${x.curto}</span>`).join('')}<span><b>▶</b> Abertura</span><span><b>■</b> Encerramento</span><span><i class="dot" style="border:1px dashed var(--muted)"></i>Pendência</span></div>
+    <p class="hint" style="margin:8px 0 0">Eventos de ${LONGA_DIAS} dias ou mais aparecem no calendário só na abertura e no encerramento, e ficam listados em Eventos em curso. Para ver todos os dias, use Períodos completos.${semData?` ${semData} evento${semData>1?'s':''} sem data definida (veja no Quadro de status).`:''}</p>
   </div>
+  ${areaCurso}
   <div class="grid g2 mt">
-    <div class="card"><h2>${fd(UI.calSel)}</h2>
-      ${sel.evs.length||sel.pds.length?[...sel.evs.map(p=>`<button class="pend-row" data-act="open" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.nome)}</b><small>Evento de ${fd(p.datas.inicio)} a ${fd(fimEvento(p))}</small></span>${etapaPill(p.etapa)}</button>`),
-        ...sel.pds.map(({p,x})=>`<button class="pend-row" data-act="open" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(x.titulo)}</b><small>${esc(p.nome)}</small></span>${x.data<hj?pill('bad','Atrasada'):pill('neutral','Pendência')}</button>`)].join(''):'<div class="empty">Nada marcado neste dia.</div>'}</div>
-    <div class="card"><h2>Próximos 30 dias</h2>${agenda.length?agenda.slice(0,12).map(a=>`<button class="pend-row" data-act="open" data-id="${a.p.id}"><span class="pdate num ${a.pend&&a.d<hj?'late':''}">${fdShort(a.d)}</span><span><b>${esc(a.t)}</b><small>${esc(a.p.nome)}</small></span>${a.pend?pill(a.d<hj?'bad':'neutral','Pendência'):pill('ok','Evento')}</button>`).join(''):'<div class="empty">Sem eventos ou pendências nos próximos 30 dias.</div>'}</div>
+    <div class="card"><h2>${fd(dia)}<small>${DOWL[parseISO(dia).getDay()]}${dia===hj?', hoje':''}</small></h2>
+      ${pontDia.length||longaDia.length||pdsDia.length?secDia('Eventos do dia',pontDia.map(p=>linha(p,`Evento de ${fd(p.datas.inicio)} a ${fd(fimEvento(p))}`)).join(''))+secDia('Em curso neste dia (longa duração)',longaDia.map(p=>linha(p,`${fd(p.datas.inicio)} a ${fd(fimEvento(p))}`)).join(''))+secDia('Pendências',pdsDia.map(({p,x})=>`<button class="pend-row" data-act="open" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(x.titulo)}</b><small>${esc(p.nome)}</small></span>${x.data<hj?pill('bad','Atrasada'):pill('neutral','Pendência')}</button>`).join('')):'<div class="empty">Nada neste dia com estes filtros.</div>'}</div>
+    <div class="card"><h2>Próximos 30 dias</h2>${prox.length?prox.map(it=>`<button class="pend-row" data-act="open" data-id="${it.p.id}"><span class="pdate num ${it.k==='pend'&&it.d<hj?'late':''}">${fdShort(it.d)}</span><span><b>${esc(it.k==='pend'?it.x.titulo:it.p.nome)}</b><small>${it.k==='pend'?esc(it.p.nome):rotuloIt(it)}</small></span>${it.k==='pend'?pill(it.d<hj?'bad':'neutral','Pendência'):it.k==='abre'?pill('ok','Abertura'):it.k==='fecha'?pill('warn','Encerramento'):pill('ok','Evento')}</button>`).join(''):'<div class="empty">Sem eventos ou pendências nos próximos 30 dias.</div>'}</div>
   </div>`;
+}
+
+/* ----- linha do tempo ----- */
+function tlIntervalo(){
+  const P=UI.prog,ref=UI.calSel,y=+ref.slice(0,4),m=+ref.slice(5,7);let a,b,t;
+  if(P.tl==='semana'){a=addDays(ref,-parseISO(ref).getDay());b=addDays(a,6);t=`${fd(a)} a ${fd(b)}`;}
+  else if(P.tl==='mes'){a=`${y}-${pad(m)}-01`;b=iso(new Date(y,m,0));t=`${cap(MESES[m-1])} de ${y}`;}
+  else if(P.tl==='trim'){const q=Math.floor((m-1)/3);a=`${y}-${pad(q*3+1)}-01`;b=iso(new Date(y,q*3+3,0));t=`${q+1}º trimestre de ${y}`;}
+  else if(P.tl==='sem'){const h=m<=6?0:1;a=`${y}-${h?'07':'01'}-01`;b=h?`${y}-12-31`:`${y}-06-30`;t=`${h+1}º semestre de ${y}`;}
+  else{a=`${y}-01-01`;b=`${y}-12-31`;t=String(y);}
+  return{a,b,t};
+}
+const GRUPOS={cat:p=>natPrincipal(p).nome,local:p=>p.localidades[0]?((UFS.find(u=>u[0]===p.localidades[0])||[])[1]||p.localidades[0]):'Sem local',resp:p=>p.responsaveis[0]?nome(p.responsaveis[0]):'Sem responsável'};
+function tlTab(){
+  const P=UI.prog,hj=today(),lista=progLista(),{a,b,t}=tlIntervalo(),N=diffDays(a,b)+1,z=P.tl;
+  const vis=lista.filter(p=>p.datas.inicio&&p.datas.inicio<=b&&fimEvento(p)>=a);
+  const semData=lista.filter(p=>!p.datas.inicio).length;
+  const dens=new Array(N).fill(0);
+  vis.forEach(p=>{const s=Math.max(0,diffDays(a,p.datas.inicio)),e=Math.min(N-1,diffDays(a,fimEvento(p)));for(let i=s;i<=e;i++)dens[i]++;});
+  const pico=Math.max(0,...dens),picoI=dens.indexOf(pico);
+  const gf=GRUPOS[P.grp],gk=p=>gf?gf(p):'';
+  const ord=[...vis].sort((x,y)=>gk(x).localeCompare(gk(y),'pt-BR')||x.datas.inicio.localeCompare(y.datas.inicio)||x.nome.localeCompare(y.nome,'pt-BR'));
+  const LIM=150,mostra=ord.slice(0,LIM);
+  /* escala */
+  const ticks=[];
+  if(z==='semana'||z==='mes'){for(let i=0;i<N;i++){const d=addDays(a,i),dw=parseISO(d).getDay();ticks.push({i,w:1,l:z==='semana'?`${DOW[dw]} ${+d.slice(8)}`:String(+d.slice(8)),major:z==='semana'||dw===0});}}
+  else{let d=a;while(d<=b){const[yy,mm]=d.split('-').map(Number),nx=iso(new Date(yy,mm,1)),fim=nx>b?addDays(b,1):nx;ticks.push({i:diffDays(a,d),w:diffDays(d,fim),l:MES3[mm-1]+(z==='ano'?'':' '+String(yy).slice(2)),major:true});d=nx;}}
+  const pos=i=>(i/N*100).toFixed(3);
+  const hjI=hj>=a&&hj<=b?diffDays(a,hj):-1;
+  const linhas=`<div class="tl-lines">${ticks.filter(k=>k.major).map(k=>`<i style="left:${pos(k.i)}%"></i>`).join('')}${hjI>=0?`<i class="hj" style="left:${pos(hjI+.5)}%" title="Hoje"></i>`:''}</div>`;
+  const barra=p=>{const n=natPrincipal(p),ini=p.datas.inicio,fim=fimEvento(p),s=Math.max(0,diffDays(a,ini)),e=Math.min(N-1,diffDays(a,fim)),dur=durDias(p);
+    const info=`${p.nome}, ${fd(ini)}${fim>ini?' a '+fd(fim):''}`,at=`data-act="open" data-id="${p.id}"`;
+    if(dur===1)return `<button class="tl-mk" ${at} style="left:${pos(s+.5)}%;background:${n.cor}" title="${esc(info)}" aria-label="${esc(info)}"></button>`;
+    return `<button class="tl-bar${ini<a?' cl':''}${fim>b?' cr':''}" ${at} style="left:${pos(s)}%;width:${Math.max((e-s+1)/N*100,.5).toFixed(3)}%;background:${n.cor}" title="${esc(info)}" aria-label="${esc(info)}"></button>`;};
+  let ult=null,rows='';
+  mostra.forEach(p=>{if(gf&&gk(p)!==ult){ult=gk(p);rows+=`<div class="tl-gh"><div>${esc(ult)} <span class="muted">(${ord.filter(x=>gk(x)===ult).length})</span></div></div>`;}
+    const sp=sitTemp(p,hj);
+    rows+=`<div class="tl-row"><div class="tl-lb"><button class="linkish" data-act="open" data-id="${p.id}">${esc(p.nome)}</button><small>${esc(natPrincipal(p).curto)} · ${periodoTxt(p)} · ${SITS[sp]}</small></div><div class="tl-tr">${barra(p)}</div></div>`;});
+  const dn=`<div class="tl-dc" role="img" aria-label="Eventos simultâneos por dia. Pico de ${pico}${pico?' em '+fd(addDays(a,picoI)):''}">${dens.map((c,i)=>`<i style="opacity:${c?(.15+.85*c/pico).toFixed(2):0}" title="${fd(addDays(a,i))}: ${c} evento${c===1?'':'s'}"></i>`).join('')}</div>`;
+  return `<div class="card">
+    <div class="cal-head"><button class="btn sm" data-act="cal-mv" data-n="-1" aria-label="Período anterior">‹</button><button class="btn sm" data-act="cal-mv" data-n="1" aria-label="Próximo período">›</button><h2>${t}</h2><button class="btn sm" data-act="cal-today">Hoje</button>
+      <div class="seg" role="group" aria-label="Escala da linha do tempo">${[['semana','Semana'],['mes','Mês'],['trim','Trimestre'],['sem','Semestre'],['ano','Ano']].map(([k,l])=>segBtn('prog','tl',k,l)).join('')}</div></div>
+    <div class="filters" style="margin-bottom:10px"><span class="lbl" style="margin:0">Agrupar por</span><div class="seg" role="group" aria-label="Agrupar">${[['','Sem grupo'],['cat','Categoria'],['local','Local'],['resp','Responsável']].map(([k,l])=>segBtn('prog','grp',k,l)).join('')}</div>
+      <span class="muted" style="font-size:13px">${vis.length} evento${vis.length===1?'':'s'} no período${pico>1?` · pico de ${pico} simultâneos em ${fd(addDays(a,picoI))}`:''}</span></div>
+    ${vis.length?`<div class="tl"><div class="tl-in">
+      <div class="tl-h"><div class="tl-hl">Evento</div><div class="tl-hc">${ticks.map(k=>`<span style="left:${pos(k.i)}%;width:${(k.w/N*100).toFixed(3)}%">${k.l}</span>`).join('')}${hjI>=0?`<b class="tl-hj" style="left:${pos(hjI+.5)}%">Hoje</b>`:''}</div></div>
+      <div class="tl-row tl-dn"><div class="tl-lb"><small>Eventos simultâneos</small></div><div class="tl-tr" style="height:14px">${dn}</div></div>
+      <div class="tl-body">${linhas}${rows}</div></div></div>
+      ${ord.length>LIM?`<p class="hint">Mostrando ${LIM} de ${ord.length} eventos. Use os filtros ou uma escala menor para ver os demais.</p>`:''}`:'<div class="empty"><b>Nenhum evento neste período com estes filtros.</b>Mude a escala, navegue pelo período ou limpe os filtros.</div>'}
+    <div class="bar-legend" style="margin-top:12px">${NAT.map(x=>`<span><i class="dot" style="background:${x.cor}"></i>${x.curto}</span>`).join('')}<span><b>▬</b> Evento com duração</span><span><b>◆</b> Evento de um dia</span><span><b style="color:var(--bad)">│</b> Hoje</span></div>
+    <p class="hint" style="margin:8px 0 0">Eventos ao mesmo tempo não são tratados como conflito: o cadastro ainda não guarda local exato nem horário para essa conclusão.${semData?` ${semData} evento${semData>1?'s':''} sem data definida não aparece${semData>1?'m':''} aqui.`:''}</p>
+  </div>`;
+}
+
+/* ----- quadro de status ----- */
+function periodoQuadro(){
+  const P=UI.prog,ref=UI.calSel,y=+ref.slice(0,4),m=+ref.slice(5,7);
+  if(P.per==='mes')return[`${y}-${pad(m)}-01`,iso(new Date(y,m,0))];
+  if(P.per==='ano')return[`${y}-01-01`,`${y}-12-31`];
+  return null;
+}
+function quadroTab(){
+  const P=UI.prog,cf=UI.calf,hj=today(),per=periodoQuadro();
+  const base=progLista({ind:false}).filter(p=>!per||!p.datas.inicio||(p.datas.inicio<=per[1]&&fimEvento(p)>=per[0]));
+  const lista=cf.ind?base.filter(p=>indPred(cf.ind,p,hj)):base;
+  const perTxt=!per?'todos os períodos':P.per==='mes'?`${MESES[+per[0].slice(5,7)-1]} de ${per[0].slice(0,4)}`:per[0].slice(0,4);
+  const TILES=[['','Total no período'],['curso','Em curso'],['prox','Abrem em 30 dias'],['enc','Encerram em 30 dias'],['p:andamento','Em andamento'],['p:validacao','Em validação'],['p:finalizado','Finalizados']];
+  const tiles=`<div class="kp-strip">${TILES.map(([k,l])=>{const n=base.filter(p=>indPred(k,p,hj)).length,on=(cf.ind||'')===k;
+    return `<button class="kp${on?' on':''}" data-act="prog-ind" data-k="${k}" aria-pressed="${on}"><div class="l">${l}</div><div class="v num">${n}</div></button>`;}).join('')}</div>`;
+  const cols=PROD.map(x=>{const itens=lista.filter(p=>prodDe(p)===x.id).sort((p,q)=>x.id==='finalizado'?fimEvento(q).localeCompare(fimEvento(p)):(p.datas.inicio||'9999').localeCompare(q.datas.inicio||'9999')||p.nome.localeCompare(q.nome,'pt-BR'));
+    const show=P.more[x.id]?itens:itens.slice(0,25);
+    return `<section class="kcol" style="--c:${x.c}" aria-label="${x.t}, ${itens.length}"><h3><span>${x.g} ${x.t}</span><span class="ct num">${itens.length}</span></h3>
+      ${show.map(p=>`<button class="kcard" data-act="open" data-id="${p.id}"><div class="kn">${esc(p.nome)}</div>
+        <div class="km">${natDots(p)}</div><div class="km num">${periodoTxt(p)}</div>
+        <div class="km">${p.responsaveis.length?avatars(p.responsaveis):''}${ufTags(p.localidades.slice(0,3))}</div>
+        <div class="km">${sitPill(sitTemp(p,hj))}</div></button>`).join('')||'<div class="muted" style="font-size:13px;padding:6px 4px">Nenhum registro.</div>'}
+      ${itens.length>show.length?`<button class="btn sm" data-act="prog-more" data-col="${x.id}" style="width:100%">Mostrar mais ${itens.length-show.length}</button>`:''}</section>`;}).join('');
+  const canc=S.projetos.filter(p=>!ativo(p)).length,sd=lista.filter(p=>!p.datas.inicio).length;
+  return `<div class="card">
+    <div class="cal-head"><h2>Período: ${perTxt}</h2>${P.per!=='tudo'?`<button class="btn sm" data-act="cal-mv" data-n="-1" aria-label="Período anterior">‹</button><button class="btn sm" data-act="cal-mv" data-n="1" aria-label="Próximo período">›</button><button class="btn sm" data-act="cal-today">Hoje</button>`:''}
+      <div class="seg" role="group" aria-label="Período do quadro">${[['mes','Mês'],['ano','Ano'],['tudo','Tudo']].map(([k,l])=>segBtn('prog','per',k,l)).join('')}</div></div>
+    ${tiles}
+    <div class="kb">${cols}</div>
+    <p class="hint" style="margin:12px 0 0">O status de produção é registrado pela equipe (abra o cartão para alterar). A situação do evento (Previsto, Em curso, Encerrado) é calculada pelas datas e não muda o status. Sem status registrado, vale a etapa do projeto.${canc?` ${canc} projeto${canc>1?'s':''} cancelado${canc>1?'s':''} não aparece${canc>1?'m':''}.`:''}${sd?` ${sd} sem data definida.`:''}</p>
+  </div>`;
+}
+
+function progBody(){return({cal:calTab,time:tlTab,quadro:quadroTab})[UI.prog.tab]();}
+VIEW_FN.calendario=function(){
+  if(!UI.calSel)UI.calSel=today();UI.cal=UI.calSel.slice(0,7);const P=UI.prog;
+  return `${progFiltros()}<div class="seg prog-tabs" role="tablist" aria-label="Visualização" style="margin-bottom:14px">${[['cal','Calendário'],['time','Linha do tempo'],['quadro','Quadro de status']].map(([k,l])=>`<button role="tab" aria-selected="${P.tab===k}" class="${P.tab===k?'on':''}" data-act="prog-tab" data-tab="${k}">${l}</button>`).join('')}</div><div id="prog-body">${progBody()}</div>`;
 };
 
 /* ---------- relatórios ---------- */
@@ -1750,8 +2024,8 @@ VIEW_FN.relatorios=function(){
     <div class="card"><h2>Por natureza da verba</h2><div class="donut-wrap">${donut(NAT.map(x=>({v:byNat[x.id]||0,c:x.cor,label:x.nome})),[compact(tot),'no recorte'])}
       <div class="legend-list">${hbars(NAT.map(x=>({label:x.curto,v:byNat[x.id]||0,c:x.cor})),{total:tot||1})}</div></div></div>
     <div class="card">${can('orcamento')?`<h2>Execução do orçamento ${ano}</h2>
-      ${hbars([{label:'Orçamento total',v:orc,c:'var(--ink-2)'},{label:'Comprometido',v:compAll,c:'var(--azul)'},{label:'Saldo livre',v:Math.max(orc-compAll,0),c:'var(--amarelo)'}])}
-      <p class="hint" style="margin:10px 0 0">${orc?`Comprometido ${pctf(compAll/orc)} do total. Projetos cancelados não entram na conta.`:'Lance o orçamento do ano para ver o percentual comprometido.'}</p>
+      ${orc?boxesItens(ano,projAno(),{nat:false}):'<div class="empty">Lance o orçamento do ano para ver o percentual comprometido.</div>'}
+      <p class="hint" style="margin:10px 0 0">Projetos cancelados não entram na conta.</p>
       <h3 class="subh">Por etapa</h3>`:'<h2>Por etapa</h2>'}${hbars(ETAPAS.filter(e=>byEt[e]).map(e=>({label:e,v:byEt[e]})),{total:tot||1})}</div>
   </div>
   <div class="card mt"><h2>Por mês${mes?` (destaque em ${MES3[+mes.slice(5)-1]})`:''}<small>pelo período da rubrica ou, na falta dele, pelo início do evento${fora?`. Fora de ${ano} ou sem data: ${brl(fora)}`:''}</small></h2>${columns(byMes,{W:1100,h:250})}</div>
@@ -1772,29 +2046,30 @@ VIEW_FN.relatorios=function(){
 VIEW_FN.orcamento=function(){
   const ano=S.anoAtivo,g=isGestor(),ent=S.orcamento.filter(o=>o.ano===ano).sort((a,b)=>a.data.localeCompare(b.data));
   const tot=orcAno(ano),comp=comprometido(),ini_=ent.filter(o=>o.tipo==='inicial').reduce((a,o)=>a+o.valor,0);
-  const aj=tot-ini_,pn=porNat(projAno());let acc=0;
+  const aj=tot-ini_;const accI={};
   const TIPO={inicial:'Orçamento inicial',aumento:'Aumento',reducao:'Redução'};
   return `<div class="strip">
-    <div><div class="l">Orçamento vigente ${ano}</div><div class="v num">${brl(tot)}</div><div class="s">${ent.length} lançamento${ent.length===1?'':'s'}</div></div>
+    <div><div class="l">Orçamento vigente ${ano}</div><div class="v num">${brl(tot)}</div><div class="s">soma dos 2 itens · ${ent.length} lançamento${ent.length===1?'':'s'}</div></div>
     <div><div class="l">Valor inicial</div><div class="v num">${brl(ini_)}</div><div class="s">Ajustes líquidos ${aj>=0?'+':''}${brl(aj)}</div></div>
     <div><div class="l">Comprometido</div><div class="v num">${brl(comp)}</div><div class="s">${tot?pctf(comp/tot)+' do vigente':'—'}</div></div>
     <div><div class="l">Saldo livre</div><div class="v num" style="${tot-comp<0?'color:var(--bad)':''}">${brl(tot-comp)}</div><div class="s">${tot?pctf((tot-comp)/tot)+' disponível':'—'}</div></div>
   </div>
   <div class="grid g2">
-    <div class="card"><h2>Lançamentos de ${ano}</h2>
-      ${ent.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Tipo</th><th>Justificativa</th><th class="r">Valor</th><th class="r">Acumulado</th>${g?'<th></th>':''}</tr></thead><tbody>
-      ${ent.map(o=>{acc+=o.tipo==='reducao'?-o.valor:o.valor;return `<tr><td class="num">${fd(o.data)}</td><td>${pill(o.tipo==='reducao'?'bad':o.tipo==='aumento'?'ok':'neutral',TIPO[o.tipo])}</td><td>${esc(o.obs)||'—'}</td><td class="r num" style="font-weight:700">${o.tipo==='reducao'?'−':''}${brl(o.valor)}</td><td class="r num">${brl(acc)}</td>${g?`<td class="r"><button class="icon-btn" data-act="orc-del" data-id="${o.id}" aria-label="Excluir lançamento">×</button></td>`:''}</tr>`;}).join('')}
+    <div class="card span2"><h2>Lançamentos de ${ano}</h2>
+      ${ent.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Item</th><th>Tipo</th><th>Justificativa</th><th class="r">Valor</th><th class="r">Acumulado no item</th>${g?'<th></th>':''}</tr></thead><tbody>
+      ${ent.map(o=>{const it=itemDe(o);accI[it]=(accI[it]||0)+(o.tipo==='reducao'?-o.valor:o.valor);const acc=accI[it];return `<tr><td class="num">${fd(o.data)}</td><td>${g?`<select data-orcitem="${o.id}" style="width:auto;min-width:230px" aria-label="Item orçamentário">${ITENS.map(x=>opt(x.id,x.cod+(x.id==='550'?' · Mobilização':' · Promoção e patrocínio'),it)).join('')}</select>`:esc(ITENS.find(x=>x.id===it).cod)}</td><td>${pill(o.tipo==='reducao'?'bad':o.tipo==='aumento'?'ok':'neutral',TIPO[o.tipo])}</td><td>${esc(o.obs)||'—'}</td><td class="r num" style="font-weight:700">${o.tipo==='reducao'?'−':''}${brl(o.valor)}</td><td class="r num">${brl(acc)}</td>${g?`<td class="r" style="white-space:nowrap"><button class="link" style="font-size:12.5px;margin-right:6px" data-act="orc-dividir" data-id="${o.id}" title="Passa uma parte do valor para o outro item orçamentário">Dividir</button><button class="icon-btn" data-act="orc-del" data-id="${o.id}" aria-label="Excluir lançamento">×</button></td>`:''}</tr>`;}).join('')}
       </tbody></table></div>`:`<div class="empty"><b>Nenhum lançamento para ${ano}.</b>${g?'Comece pelo orçamento inicial do ano.':'A gestão ainda não lançou o orçamento deste ano.'}</div>`}</div>
     ${g?`<div class="card"><h2>Novo lançamento</h2><div class="grid g2" id="orc-form">
       <div class="field"><label for="o-ano">Ano</label><input id="o-ano" type="number" value="${ano}" min="2020" max="2100"></div>
-      <div class="field"><label for="o-tipo">Tipo</label><select id="o-tipo">${ent.some(o=>o.tipo==='inicial')?'':opt('inicial','Orçamento inicial','inicial')}${opt('aumento','Aumento','')}${opt('reducao','Redução','')}</select></div>
+      <div class="field span2"><label for="o-item">Item orçamentário</label><select id="o-item">${ITENS.map(x=>opt(x.id,x.cod+' · '+x.nome,'520')).join('')}</select></div>
+      <div class="field"><label for="o-tipo">Tipo</label><select id="o-tipo">${opt('inicial','Orçamento inicial','inicial')}${opt('aumento','Aumento','')}${opt('reducao','Redução','')}</select></div>
       <div class="field"><label for="o-data">Data</label><input id="o-data" type="date" value="${today()}"></div>
       <div class="field"><label for="o-valor">Valor</label><input id="o-valor" type="text" inputmode="decimal" class="money num" placeholder="R$ 0,00"></div>
       <div class="field span2"><label for="o-obs">Justificativa</label><input id="o-obs" type="text" placeholder="Ex.: suplementação aprovada pela diretoria"></div>
       <div class="span2 row" style="justify-content:flex-end"><button class="btn primary" data-act="orc-add">Lançar no orçamento</button></div></div></div>`:
       `<div class="card"><h2>Como funciona</h2><p style="margin:0;color:var(--ink-2)">O orçamento total do ano é lançado pela gestão e pode receber aumentos ou reduções. Todos os projetos abatem desse total, e os relatórios mostram quanto já foi comprometido.</p></div>`}
   </div>
-  <div class="card mt"><h2>Comprometido por natureza<small>em relação ao orçamento vigente</small></h2>${hbars(NAT.map(x=>({label:x.nome,v:pn[x.id],c:x.cor})),{total:tot||1})}</div>`;
+  <div class="card mt"><h2>Comprometido por item orçamentário e natureza<small>em relação ao orçamento vigente de cada item</small></h2>${boxesItens(ano,projAno())}</div>`;
 };
 
 /* ---------- configurações ---------- */
@@ -1953,7 +2228,12 @@ async function gerarPPT(){
       s.addChart(pptx.ChartType.doughnut,[{name:'Natureza',labels:itens.map(x=>x.curto),values:itens.map(x=>Math.round(bn[x.id]))}],
         Object.assign({},chartBase,{x:0.5,y:1.45,w:5.6,h:5.3,holeSize:58,chartColors:itens.map(x=>NATC[x.id]),showLegend:true,legendPos:'b',showPercent:true,showValue:false,dataLabelColor:PC.white,dataLabelFormatCode:'0%',dataLabelFontSize:12}));
       s.addText(compact(tot),{x:2.15,y:3.45,w:2.3,h:0.5,fontFace:FONT,fontSize:20,bold:true,color:PC.navy,align:'center',margin:0});
-      tabela(s,['Natureza','Valor','%'],[...itens.map(x=>[x.nome,brl(bn[x.id]),pctf(bn[x.id]/tot)]),['Total',brl(tot),'100%']],[3.6,1.9,1.0],1.9,{x:6.4,align:['left','right','right']});}}
+      const linhas=[];ITENS.forEach(it=>{const ns=itens.filter(x=>it.nats.includes(x.id));if(!ns.length)return;const sub=ns.reduce((a,x)=>a+bn[x.id],0);
+        ns.forEach(x=>linhas.push([(ITENS.length&&ns.length>1?'   ':'')+x.nome,brl(bn[x.id]),pctf(bn[x.id]/tot)]));
+        linhas.push([`Item ${it.cod}: ${it.nome}`,brl(sub),pctf(sub/tot)]);});
+      tabela(s,['Natureza','Valor','%'],[...linhas,['Total',brl(tot),'100%']],[3.6,1.9,1.0],1.9,{x:6.4,align:['left','right','right']});
+      if(can('orcamento')&&!mes){const ln=ITENS.map(it=>{const v=orcItem(ano,it.id),c=compItem(projAno(),it.id);return v?`${it.nome} (${it.cod}): ${brl(c)} de ${brl(v)}, ${pctf(c/v)}; disponível ${brl(v-c)}`:null;}).filter(Boolean);
+        if(ln.length)s.addText(ln.join('\n'),{x:6.4,y:Math.min(6.3,2.35+(linhas.length+2)*0.38),w:6.4,h:0.8,fontFace:FONT,fontSize:11,color:PC.navy,margin:0,valign:'top'});}}}
 
   /* 4. Evolução mensal */
   {const s=novo();const meses=[...Array(12)].map((_,i)=>`${ano}-${pad(i+1)}`);
@@ -2034,6 +2314,11 @@ const NOTAS=[
     'Cases iniciais já conferidos nas fontes, que a gestão pode carregar com um clique. Os itens do Radar entram nos backups.',
     'Acesso por item: em Configurações, cada pessoa que não é da gestão tem caixas para marcar o que pode usar (ver projetos, incluir e editar projetos, relatórios, orçamento global, Radar) e o nível em brindes. Quem não tem acesso ao orçamento nem vê os valores dele em nenhuma tela. Sem nenhum item marcado, a pessoa entra só em brindes.',
     'Cadastros antigos continuam com o acesso que já tinham.',
+    'Orçamento por item orçamentário: cada lançamento passa a ter um item, 75.858.520 (ação promocional e patrocínio) ou 75.826.550 (mobilização). O quadro do Orçamento global mostra o total dos dois itens e cada um separado, com as naturezas da verba dentro do seu item, o comprometido de cada item, o percentual e o quanto ainda está disponível.',
+    'Lançamentos antigos, sem item, contam no 75.858.520. Em cada lançamento, a gestão pode trocar o item ou usar Dividir para passar uma parte do valor ao outro item, sem mudar o total.',
+    'Calendário virou Programação, com três abas sobre os mesmos projetos: Calendário, Linha do tempo e Quadro de status. Eventos de 8 dias ou mais aparecem no calendário só na abertura e no encerramento, e ficam listados em Eventos em curso, inclusive os iniciados em meses anteriores. Há modos de exibição (todos, só pontuais, só longa duração, aberturas e encerramentos, períodos completos) e visões por mês, semana e agenda.',
+    'Linha do tempo com barras e marcadores, linha de hoje, eventos simultâneos, zoom (semana, mês, trimestre, semestre, ano) e agrupamento por categoria, local ou responsável. Eventos ao mesmo tempo não são tratados como conflito.',
+    'Quadro de status com os cinco status BACKLOG, PAUSA, EM ANDAMENTO, EM VALIDAÇÃO e FINALIZADO, e indicadores clicáveis. O status é escolhido pela equipe no cartão do projeto ou no formulário e fica separado da situação do evento (Previsto, Em curso, Encerrado, Sem data definida), que é calculada pelas datas. Sem status escolhido, vale a etapa: Concluído = Finalizado, Em execução = Em andamento. Os filtros valem para as três abas.',
     'Novo perfil Só brindes, para quem deve entrar apenas no painel de brindes (por exemplo, estagiários), sem ver projetos. Em Configurações, cada pessoa pode ter acesso a brindes como operador ou gestor de brindes.',
     'Nova página brindes.html: formulário aberto, sem login, para pedir brindes, e painel logado com pedidos, estoque, inventário, movimentações e relatórios por área.',
     'As regras do Firestore ganharam a parte de brindes, do Radar e do acesso por item. Tudo o que já existia continua igual.',
@@ -2104,7 +2389,7 @@ function descreverOp(op){
     if(!mud.length&&!reg)return null;
     return{tipo:'Projeto',acao,alvo:x.nome||id,detalhe:[reg,...mud.filter(m=>!(reg&&/pendência|indicadores|progresso|etapa/i.test(reg)&&/^(pendências|indicadores|progresso|etapa)/.test(m)))].filter(Boolean).join('; ')};
   }
-  if(col==='orcamento')return{tipo:'Orçamento',acao,alvo:`${TIPO_ORC[x.tipo]||'Lançamento'} ${x.ano||''}`.trim(),detalhe:`${brl(x.valor)}${x.obs?': '+x.obs:''}`};
+  if(col==='orcamento')return{tipo:'Orçamento',acao,alvo:`${TIPO_ORC[x.tipo]||'Lançamento'} ${x.ano||''}`.trim(),detalhe:`${brl(x.valor)}, item ${ITENS.find(i=>i.id===itemDe(x)).cod}${x.obs?': '+x.obs:''}`};
   if(col==='equipe'){
     let det=`${PAPEL[x.papel]||x.papel}, usuário ${x.usuario||loginDe(id)}`;
     if(x.brindes)det+=`, brindes: ${BR_NIV[x.brindes]}`;
@@ -2554,17 +2839,31 @@ const ACT={
     p.indicadores={publico:N('publico',d.publico),empregosDiretos:N('empregos',d.empregosDiretos),empregosIndiretos:N('empregos',d.empregosIndiretos),seg:{instagram:N('redes',d.seg.instagram),youtube:N('redes',d.seg.youtube),linkedin:N('redes',d.seg.linkedin)},alcance:N('visib',d.alcance),midia:N('visib',d.midia),leads:N('visib',d.leads),obs:d.obs||'',preenchidoEm:today(),por:S.usuario};
     if(Object.keys(naObj).length)p.indicadores.na=naObj;
     syncAuto(p);log(p,'Indicadores registrados'+(Object.keys(naObj).length?` (não se aplica: ${naTexto(p.indicadores)})`:''));persist();UI.indDraft=null;render();toast('Indicadores salvos');},
-  'cal-mv':t=>{const[y,m]=UI.cal.split('-').map(Number);const d=new Date(y,m-1+(+t.dataset.n),1);UI.cal=iso(d).slice(0,7);renderView();},
+  'cal-mv':t=>{moveRef(+t.dataset.n);renderView();},
   'cal-today':()=>{UI.cal=today().slice(0,7);UI.calSel=today();renderView();},
-  'cal-day':t=>{UI.calSel=t.dataset.d;renderView();},
+  'cal-day':t=>{UI.calSel=t.dataset.d;UI.cal=UI.calSel.slice(0,7);renderView();},
+  'prog-tab':t=>{UI.prog.tab=t.dataset.tab;renderView();},
+  'prog-adv':()=>{UI.prog.adv=!UI.prog.adv;renderView();},
+  'prog-limpar':()=>{const m=!isGestor();UI.calf={q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:UI.calf.pend,meus:m};renderView();},
+  'prog-ind':t=>{UI.calf.ind=UI.calf.ind===t.dataset.k?'':t.dataset.k;renderView();},
+  'prog-ind-off':()=>{UI.calf.ind='';renderView();},
+  'prog-more':t=>{UI.prog.more[t.dataset.col]=true;renderView();},
   'rel-clear':()=>{UI.rel=Object.assign(UI.rel,{nat:'',dem:'',uf:'',resp:'',etapa:''});renderView();},
   print:()=>window.print(),
   'csv-proj':()=>csvProjetos(),
   'csv-rub':()=>csvRubricas(),
   'orc-add':()=>{const ano=+$('#o-ano').value,tipo=$('#o-tipo').value,data=$('#o-data').value,v=parseValor($('#o-valor').value),obs=$('#o-obs').value.trim();
     if(!ano||!data||!v){toast('Preencha ano, data e valor');return;}
-    if(tipo==='inicial'&&S.orcamento.some(o=>o.ano===ano&&o.tipo==='inicial')){toast(`${ano} já tem orçamento inicial. Use aumento ou redução.`);return;}
-    S.orcamento.push({id:uid(),ano,data,tipo,valor:v,obs});S.anoAtivo=ano;persist();render();toast('Lançamento registrado');},
+    const item=($('#o-item')||{}).value==='550'?'550':'520';
+    if(tipo==='inicial'&&S.orcamento.some(o=>o.ano===ano&&o.tipo==='inicial'&&itemDe(o)===item)){toast(`O item ${ITENS.find(x=>x.id===item).cod} já tem orçamento inicial em ${ano}. Use aumento ou redução.`);return;}
+    S.orcamento.push({id:uid(),ano,data,tipo,valor:v,obs,item});S.anoAtivo=ano;persist();render();toast('Lançamento registrado');},
+  'orc-dividir':t=>{const o=S.orcamento.find(x=>x.id===t.dataset.id);if(!o||!isGestor())return;
+    const de=itemDe(o),para=de==='520'?'550':'520',cd=ITENS.find(x=>x.id===de).cod,cp=ITENS.find(x=>x.id===para).cod;
+    const r=prompt(`Este lançamento é de ${brl(o.valor)} e está no item ${cd}.\nQuanto dele pertence ao item ${cp}? (digite o valor, por exemplo 12.200.000)`);if(r==null)return;
+    const v=parseValor(r);if(!(v>0)||v>=o.valor){toast(`Digite um valor maior que zero e menor que ${brl(o.valor)}`);return;}
+    o.item=de;o.valor=Math.round((o.valor-v)*100)/100;
+    S.orcamento.push({id:uid(),ano:o.ano,data:o.data,tipo:o.tipo,valor:v,obs:`Parte do lançamento acima, no item ${cp}`+(o.obs?`. Original: ${o.obs}`:''),item:para});
+    persist();render();toast(`${brl(v)} passaram para o item ${cp}. O total do orçamento não mudou.`);},
   'orc-del':t=>{if(!confirm('Excluir este lançamento do orçamento?'))return;S.orcamento=S.orcamento.filter(o=>o.id!==t.dataset.id);persist();render();},
   'eq-add':()=>{const n=$('#eq-nome').value.trim();if(!n){$('#eq-nome').focus();return;}let id=uid();
     const papel=$('#eq-papel').value;
@@ -2638,10 +2937,12 @@ function onField(e){
   if(ds.resp!==undefined&&e.type==='change'){const d=UI.form;d.responsaveis=t.checked?[...new Set([...d.responsaveis,ds.resp])]:d.responsaveis.filter(x=>x!==ds.resp);t.closest('.chip').classList.toggle('on',t.checked);return;}
   if(ds.slider!==undefined){$$(`[data-pctout="${ds.slider}"]`).forEach(o=>o.textContent=t.value+'%');
     if(e.type==='change'){const p=proj(ds.slider);p.progresso=+t.value;log(p,`Progresso atualizado para ${t.value}%`);persist();render();}return;}
-  if(ds.etapa!==undefined&&e.type==='change'){const p=proj(ds.etapa);log(p,`Etapa alterada de ${p.etapa} para ${t.value}`);p.etapa=t.value;persist();render();toast('Etapa atualizada');return;}
+  if(ds.etapa!==undefined&&e.type==='change'){const p=proj(ds.etapa);log(p,`Etapa alterada de ${p.etapa} para ${t.value}`);const antes=p.etapa;p.etapa=t.value;const pa=prodDe(p);ajustaProd(p,antes);if(prodDe(p)!==pa)log(p,`Status de produção alterado de ${PRODMAP[pa].n} para ${PRODMAP[prodDe(p)].n}`);persist();render();toast('Etapa atualizada');return;}
+  if(ds.prod!==undefined&&e.type==='change'){const p=proj(ds.prod);if(!p||!podeEditar(p)||!PRODMAP[t.value])return;const pa=prodDe(p);if(t.value===pa)return;log(p,`Status de produção alterado de ${PRODMAP[pa].n} para ${PRODMAP[t.value].n}`);p.producao=t.value;persist();render();toast('Status de produção atualizado');return;}
   if(ds.filter!==undefined){UI.f[ds.filter]=t.value;if(ds.filter==='q'){const l=$('#plist');if(l)l.innerHTML=projList();}else if(e.type==='change')renderView();return;}
   if(ds.acf!==undefined&&e.type==='change'){UI.acomp[ds.acf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
-  if(ds.calf!==undefined&&e.type==='change'){UI.calf[ds.calf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
+  if(ds.calf!==undefined){if(ds.calf==='q'){UI.calf.q=t.value;const b=$('#prog-body');if(b)b.innerHTML=progBody();const c=$('#prog-clear');if(c)c.hidden=!filtrosAtivos();return;}
+    if(e.type!=='change')return;UI.calf[ds.calf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
   if(ds.rel!==undefined&&e.type==='change'){UI.rel[ds.rel]=t.value;if(ds.rel==='per'&&t.value==='mes'&&!UI.rel.mes)UI.rel.mes=(S.anoAtivo===+today().slice(0,4)?today().slice(0,7):S.anoAtivo+'-12');renderView();return;}
   if(ds.logf!==undefined){SIS.logF[ds.logf]=t.value;if(ds.logf!=='q'||e.type==='input'){const v=$('#view');if(v){const pos=t.selectionStart;v.innerHTML=VIEW_FN.sistema();const n=$(`[data-logf="${ds.logf}"]`);if(n&&ds.logf==='q'){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}}}return;}
   if(ds.indna!==undefined&&UI.indDraft){if(e.type!=='change')return;UI.indDraft.na[ds.indna]=t.checked;const f=$('#indform'),p=proj(UI.indSel);if(f&&p)f.innerHTML=indForm(p);return;}
@@ -2650,6 +2951,8 @@ function onField(e){
   if(ds.ano!==undefined&&e.type==='change'){S.anoAtivo=+t.value;savePrefs({ano:S.anoAtivo});if(!CLOUD)persist();render();return;}
   if(ds.who!==undefined&&e.type==='change'){S.usuario=t.value;const g=isGestor();UI.f.meus=!g;UI.acomp.meus=!g;UI.calf.meus=!g;persist();render();toast(`Perfil: ${user().nome} (${(PAPEL[user().papel]||'').toLowerCase()})`);return;}
   if(ds.cfg!==undefined&&e.type==='change'){const v=parseValor(t.value);if(v>0){S.config[ds.cfg]=v;t.value=fmtInput(v);persist();render();toast('Limite atualizado');}return;}
+  if(ds.orcitem!==undefined&&e.type==='change'){const o=S.orcamento.find(x=>x.id===ds.orcitem);if(!o||!isGestor())return;
+    o.item=t.value==='550'?'550':'520';persist();render();toast(`Lançamento movido para o item ${ITENS.find(x=>x.id===o.item).cod}`);return;}
   if(ds.eqa!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqa);if(!u||['admin','gestor'].includes(u.papel))return;
     const a=acessoDe(u);a[ds.eqm]=t.checked;
     if(t.checked&&['criar','relatorios'].includes(ds.eqm))a.projetos=true;
