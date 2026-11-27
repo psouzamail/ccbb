@@ -770,7 +770,7 @@ function migrate(s){
   if(!s.equipe.length)s.equipe=[{id:'u1',nome:'Gestor(a) da área',papel:'gestor'}];
   if(!s.equipe.some(u=>u.id===s.usuario))s.usuario=s.equipe[0].id;
   if(!s.anoAtivo)s.anoAtivo=new Date().getFullYear();
-  s.equipe.forEach(u=>{if(!['admin','gestor','analista','brindes'].includes(u.papel))u.papel='analista';});
+  s.equipe.forEach(u=>{if(!['admin','gestor','analista','brindes','leitura'].includes(u.papel))u.papel='analista';});
   if(!Array.isArray(s.radar))s.radar=[];
   s.projetos.forEach(p=>{
     if(p.pequenaDespesa){(p.rubricas||[]).forEach(r=>{r.pd=true;if(!r.periodo)r.periodo=p.mesPD||(p.datas&&p.datas.inicio||'').slice(0,7);});}
@@ -787,9 +787,15 @@ const ativo=p=>p.etapa!=='Cancelado';
 const user=()=>S.equipe.find(u=>u.id===S.usuario)||S.equipe[0];
 const isGestor=()=>['gestor','admin'].includes(user()?.papel);
 const isAdmin=()=>user()?.papel==='admin';
-const PAPEL={admin:'Administrador',gestor:'Gestão',analista:'Analista',brindes:'Só brindes'};
+const PAPEL={admin:'Administrador',gestor:'Acesso irrestrito',analista:'Analista',leitura:'Somente leitura',brindes:'Estagiário / externo'};
+/* Perfis (2.2): Administrador (fixo) e Acesso irrestrito fazem tudo; Analista vê e edita tudo de todos, menos o que é estrutural
+   (equipe, configurações, orçamento global, backups); Somente leitura só consulta; Estagiário / externo só usa brindes (entrega, não aceita). */
+const isLeitura=()=>user()?.papel==='leitura';
+const isEscritor=()=>['admin','gestor','analista'].includes(user()?.papel);
+const brNivel=u=>!u?'':['admin','gestor','analista'].includes(u.papel)?'gestor':u.papel==='brindes'?'operador':'';
+const podeRadar=()=>isEscritor()&&can('radar');
 const BR_NIV={'':'sem acesso',operador:'operador',gestor:'gestor de brindes'};
-const equipeTrab=()=>S.equipe.filter(u=>!['admin','brindes'].includes(u.papel));
+const equipeTrab=()=>S.equipe.filter(u=>!['admin','brindes','leitura'].includes(u.papel));
 /* Acesso por módulo (2.2): cada pessoa pode ter só alguns itens do sistema. Gestão e administrador têm tudo;
    quem não tem o campo "acesso" (cadastro antigo) tem tudo; "Só brindes" não tem nenhum. */
 const ACESSO_MODS=[
@@ -802,6 +808,7 @@ function acessoDe(u){const r={};if(!u)return r;
   if(['admin','gestor'].includes(u.papel)){ACESSO_MODS.forEach(m=>r[m.id]=true);return r;}
   if(u.papel==='brindes'){ACESSO_MODS.forEach(m=>r[m.id]=false);return r;}
   ACESSO_MODS.forEach(m=>r[m.id]=!u.acesso||u.acesso[m.id]===true);
+  if(u.papel==='leitura')r.criar=false;
   if(r.criar||r.relatorios)r.projetos=true;return r;}
 const can=m=>!!acessoDe(user())[m];
 const acessoTotal=u=>ACESSO_MODS.every(m=>acessoDe(u)[m.id]);
@@ -809,12 +816,12 @@ const acessoTxt=a=>ACESSO_MODS.filter(m=>a&&a[m.id]).map(m=>m.t).join(', ')||'ne
 const acessoLer=x=>{if(!x||typeof x!=='object')return undefined;const r={};ACESSO_MODS.forEach(m=>r[m.id]=x[m.id]===true);return r;};
 const VIEW_MOD={projetos:'projetos',acompanhamento:'projetos',indicadores:'projetos',calendario:'projetos',novo:'criar',relatorios:'relatorios',radar:'radar',orcamento:'orcamento'};
 const viewOk=id=>id==='brindes'?(CLOUD&&temBrindes(user())):(!VIEW_MOD[id]||can(VIEW_MOD[id]));
-const temBrindes=u=>!!u&&(['admin','gestor'].includes(u.papel)||['gestor','operador'].includes(u.brindes));
+const temBrindes=u=>!!brNivel(u);
 const nome=id=>S.equipe.find(u=>u.id===id)?.nome||'Pessoa removida';
 const ini=nm=>String(nm).split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const corPessoa=id=>CORES[Math.max(0,S.equipe.findIndex(u=>u.id===id))%CORES.length];
 const mine=p=>p.responsaveis.includes(S.usuario);
-const podeEditar=p=>isGestor()||mine(p);
+const podeEditar=p=>isGestor()||(user()?.papel==='analista'&&can('criar'));
 function orcAno(ano){if(!can('orcamento'))return 0;return S.orcamento.filter(o=>o.ano===ano).reduce((a,o)=>a+(o.tipo==='reducao'?-o.valor:o.valor),0);}
 const projAno=()=>S.projetos.filter(p=>p.ano===S.anoAtivo);
 /* Itens orçamentários do PAC que fazem parte do sistema (a rubrica de publicidade fica de fora).
@@ -919,7 +926,7 @@ const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:
 function subtitulo(){
   const g=isGestor(),u=user();
   if(UI.view==='painel'&&!can('projetos'))return 'Itens do sistema liberados para o seu usuário.';
-  return({painel:g?`Olá, ${u.nome.split(' ')[0]}. Visão de gestão de toda a carteira.`:`Olá, ${u.nome.split(' ')[0]}. Seus projetos e pendências.`,
+  return({painel:`Olá, ${u.nome.split(' ')[0]}. Visão de toda a carteira${isLeitura()?', somente para consulta':''}.`,
     projetos:UI.proj.modo==='abas'?'Abas por área e por tipo de gasto, com a síntese mês a mês, como na planilha do PAC.':'Todos os projetos guarda-chuva cadastrados, com filtros.',
     novo:UI.form&&UI.form.id?'Altere os dados e salve.':'Cadastre um projeto guarda-chuva e suas rubricas de verba.',
     acompanhamento:'Progresso, etapa e pendências de cada projeto.',
@@ -940,7 +947,7 @@ function render(){
   const g=isGestor();
   if((UI.view==='config'||UI.view==='acessos')&&!g)UI.view='painel';
   if(!viewOk(UI.view))UI.view='painel';
-  const base=projAno().filter(p=>g||mine(p));
+  const base=projAno();
   const counts={acompanhamento:base.filter(p=>saude(p).k==='bad').length,indicadores:base.filter(p=>indDevido(p)&&!indPreenchido(p)).length,brindes:brPend()};
   let nav=VIEWS.map(v=>v.sep?'<div class="nav-sep"></div>':(v.gestor&&!g)||(v.id&&!viewOk(v.id))?'':
     `<button data-act="go" data-v="${v.id}"${UI.view===v.id?' aria-current="page"':''}><span>${v.id==='novo'&&UI.form&&UI.form.id?'Editar projeto':v.t}</span>${counts[v.id]?`<span class="count" title="${v.id==='acompanhamento'?'Projetos com pendência atrasada':v.id==='brindes'?'Pedidos de brindes aguardando':'Indicadores a preencher'}">${counts[v.id]}</span>`:''}</button>`).join('');
@@ -985,11 +992,11 @@ function ribbon(){
 /* Pedidos de brindes que esperam a pessoa logada. Gestão vê novos e a entregar; operação vê só a entregar */
 function brPend(){
   if(!CLOUD||!SIS.brPed)return 0;const u=user();
-  const gestao=isGestor()||u?.brindes==='gestor',oper=u?.brindes==='operador';
+  const gestao=brNivel(u)==='gestor',oper=brNivel(u)==='operador';
   return gestao?SIS.brPed.novos+SIS.brPed.aceitos:oper?SIS.brPed.aceitos:0;
 }
 function brindesCard(){
-  const n=brPend();if(!n)return '';const u=user(),gestao=isGestor()||u?.brindes==='gestor',b=SIS.brPed;
+  const n=brPend();if(!n)return '';const u=user(),gestao=brNivel(u)==='gestor',b=SIS.brPed;
   const linhas=gestao?[b.novos?`<b>${b.novos}</b> pedido${b.novos>1?'s':''} novo${b.novos>1?'s':''} para analisar`:'',b.aceitos?`<b>${b.aceitos}</b> aceito${b.aceitos>1?'s':''} aguardando entrega`:''].filter(Boolean):[`<b>${b.aceitos}</b> pedido${b.aceitos>1?'s':''} de brindes para entregar`];
   return `<button class="card mt" data-act="go" data-v="brindes" style="display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer;border-left:5px solid var(--amarelo)"><span><b>Brindes</b><br>${linhas.join(' · ')}</span><span class="btn sm primary">Abrir brindes</span></button>`;
 }
@@ -1003,7 +1010,7 @@ function painelBasico(){
 }
 VIEW_FN.painel=function(){
   if(!can('projetos'))return painelBasico();
-  const g=isGestor(),all=projAno(),base=g?all:all.filter(mine),hj=today();
+  const g=true,all=projAno(),base=all,hj=today();
   const andamento=base.filter(p=>!['Concluído','Cancelado'].includes(p.etapa));
   const execu=base.filter(p=>p.etapa==='Em execução');
   const pend=[];base.filter(ativo).forEach(p=>pendAbertas(p).forEach(x=>pend.push({p,x})));
@@ -1407,7 +1414,6 @@ function salvarForm(){
   if(!d.nome)err.push('Informe o nome do projeto.');
   if(!d.localidades.filter(Boolean).length)err.push('Escolha ao menos uma localidade.');
   if(!d.responsaveis.length)err.push('Indique ao menos um responsável.');
-  else if(CLOUD&&!isGestor()&&!d.responsaveis.includes(S.usuario))err.push('Inclua você entre os responsáveis para poder salvar e acompanhar o projeto.');
   if(!d.rubricas.some(r=>+r.valor>0))err.push('Inclua ao menos uma rubrica com valor.');
   if(d.datas.inicio&&d.datas.fim&&d.datas.fim<d.datas.inicio)err.push('O término do evento não pode ser antes do início.');
   if(ativo(d))[...new Set(d.rubricas.filter(r=>r.pd).map(r=>mesRub(d,r)))].forEach(ym=>{
@@ -1579,7 +1585,7 @@ function cloudDocs(){
   const o={};
   S.projetos.forEach(p=>o['projetos/'+p.id]=p);
   S.orcamento.forEach(x=>o['orcamento/'+x.id]=x);
-  S.equipe.forEach(u=>o['equipe/'+u.id]=Object.assign({nome:u.nome,papel:u.papel,usuario:u.usuario||loginDe(u.id)},u.brindes?{brindes:u.brindes}:{},u.papel==='analista'&&u.acesso?{acesso:u.acesso}:{}));
+  S.equipe.forEach(u=>o['equipe/'+u.id]=Object.assign({nome:u.nome,papel:u.papel,usuario:u.usuario||loginDe(u.id)},u.brindes?{brindes:u.brindes}:{},(u.papel==='analista'||u.papel==='leitura')&&u.acesso?{acesso:u.acesso}:{},u.cargo?{cargo:u.cargo}:{}));
   (S.radar||[]).forEach(x=>o['radar/'+x.id]=x);
   o['config/geral']=cfgGeral(S.config);
   if(S.config.logo)o['config/logo']={src:S.config.logo};
@@ -1591,6 +1597,7 @@ function cloudPersist(){
   for(const[path,obj]of Object.entries(now)){const s=stable(obj);if(synced[path]!==s){ops.push(['set',path,obj,synced[path]]);synced[path]=s;}}
   for(const path of Object.keys(synced))if(!(path in now)){ops.push(['del',path,null,synced[path]]);delete synced[path];}
   if(!ops.length)return;
+  if(isLeitura()){toast('Seu perfil é somente leitura: nada foi alterado.');stateFromRemote();render();return;}
   setSync('saving');
   const lotes=[];for(let i=0;i<ops.length;i+=400)lotes.push(ops.slice(i,i+400));
   Promise.all(lotes.map(l=>{const b=F.writeBatch(db);l.forEach(([t,path,obj])=>{const ref=F.doc(db,path);if(t==='set')b.set(ref,JSON.parse(JSON.stringify(obj)));else b.delete(ref);});return b.commit();}))
@@ -1608,7 +1615,7 @@ function stateFromRemote(){
   S.projetos=keys('projetos/').map(k=>normProj(clone(remote[k]),k.slice(9)));
   S.orcamento=keys('orcamento/').map(k=>Object.assign(clone(remote[k]),{id:k.slice(10)}));
   S.radar=keys('radar/').map(k=>Object.assign(clone(remote[k]),{id:k.slice(6)}));
-  S.equipe=keys('equipe/').map(k=>({id:k.slice(7),nome:remote[k].nome||k.slice(7),papel:['admin','gestor','brindes'].includes(remote[k].papel)?remote[k].papel:'analista',brindes:['gestor','operador'].includes(remote[k].brindes)?remote[k].brindes:'',usuario:remote[k].usuario||loginDe(k.slice(7)),acesso:acessoLer(remote[k].acesso)})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  S.equipe=keys('equipe/').map(k=>({id:k.slice(7),nome:remote[k].nome||k.slice(7),papel:['admin','gestor','brindes','leitura'].includes(remote[k].papel)?remote[k].papel:'analista',cargo:typeof remote[k].cargo==='string'?remote[k].cargo:'',brindes:['gestor','operador'].includes(remote[k].brindes)?remote[k].brindes:'',usuario:remote[k].usuario||loginDe(k.slice(7)),acesso:acessoLer(remote[k].acesso)})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const rg=remote['config/geral'];
   S.config=Object.assign(configPadrao(),rg?clone(rg):{});
   S.config.versaoDados=rg?(rg.versaoDados||1):2;
@@ -1631,8 +1638,8 @@ function startCloud(){
     /* Projetos e orçamento recusados só são normais para quem não tem esse acesso; para os demais, é falha de regras */
     if((negados.has('projetos')&&can('projetos'))||(negados.has('orcamento')&&can('orcamento'))){stopCloud();authScreen('semacesso');return;}
     if(!started){
-      started=true;const g=isGestor();UI.view='painel';UI.f.meus=!g;UI.acomp.meus=!g;UI.calf.meus=!g;
-      if(g&&!remote['config/geral']){delete synced['config/geral'];persist();}
+      started=true;UI.view='painel';UI.f.meus=false;UI.acomp.meus=false;UI.calf.meus=false;
+      if(isGestor()&&!remote['config/geral']){delete synced['config/geral'];persist();}
       render();posInicio();
     }else scheduleRender();
   };
@@ -1782,7 +1789,7 @@ function bootLocal(){
   if(!S){S=demo();persist();}
   S=migrate(S);
   S.projetos.forEach(p=>syncAuto(p));
-  UI.f.meus=!isGestor();UI.acomp.meus=!isGestor();UI.calf.meus=!isGestor();
+  UI.f.meus=false;UI.acomp.meus=false;UI.calf.meus=false;
   render();posInicio();
 }
 /* importação na nuvem: a equipe atual é mantida e os responsáveis são ligados pelo nome (completo ou primeiro nome, sem acento) */
@@ -1886,7 +1893,7 @@ function progLista({ind=true}={}){
     if(q&&!semAc(p.nome+' '+p.demandante+' '+(p.descricao||'')).includes(q))return false;
     return true;});
 }
-function filtrosAtivos(){const cf=UI.calf;return ['q','resp','nat','dem','uf','dur','prod','sit','ind'].filter(k=>cf[k]).length+(cf.meus!==!isGestor()?1:0);}
+function filtrosAtivos(){const cf=UI.calf;return ['q','resp','nat','dem','uf','dur','prod','sit','ind'].filter(k=>cf[k]).length+(cf.meus!==false?1:0);}
 function progFiltros(){
   const cf=UI.calf,P=UI.prog,n=filtrosAtivos();
   const dems=[...new Set(S.projetos.map(p=>p.demandante).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -2210,37 +2217,45 @@ VIEW_FN.brindes=function(){
 
 /* ---------- acessos: quem acessa o quê ---------- */
 const ACESSO_CURTO={projetos:'Ver projetos',criar:'Incluir e editar',relatorios:'Relatórios',orcamento:'Orçamento',radar:'Radar'};
-const MODELOS_ACESSO=[['','Aplicar modelo…'],['tudo','Tudo'],['projetos','Só ver projetos'],['brindes','Só brindes']];
+const PERFIS_INFO=[
+  ['admin','Administrador','Faz tudo, inclusive restaurar backups. Perfil fixo: não pode ser alterado nem removido.'],
+  ['gestor','Acesso irrestrito','Faz tudo o que o administrador faz, menos restaurar backups. Dá para escolher quem tem.'],
+  ['analista','Analista','Vê e altera todos os projetos de todo mundo, o Radar e os pedidos de brindes (aceita e entrega). Não mexe em equipe, configurações, orçamento global nem backups.'],
+  ['leitura','Somente leitura','Só consulta. Não altera nada.'],
+  ['brindes','Estagiário / externo','Só usa brindes: vê os pedidos novos e aceitos e dá baixa na entrega. Não aceita nem recusa pedidos e não vê projetos.']];
+const PERFIL_ACESSO={admin:'Tudo, inclusive configurações, equipe e backups',gestor:'Tudo, inclusive configurações, equipe e orçamento global',brindes:'Só brindes: vê os pedidos e entrega. Não aceita pedidos'};
 VIEW_FN.acessos=function(){
-  const pessoas=[...S.equipe].sort((x,y)=>(y.papel==='admin')-(x.papel==='admin')||(['gestor'].includes(y.papel)-['gestor'].includes(x.papel))||x.nome.localeCompare(y.nome,'pt-BR'));
-  const linha=u=>{const adm=u.papel==='admin',gest=u.papel==='gestor',eu=u.id===S.usuario,tot=adm||gest;
+  const pessoas=[...S.equipe].sort((x,y)=>(y.papel==='admin')-(x.papel==='admin')||(y.papel==='gestor')-(x.papel==='gestor')||x.nome.localeCompare(y.nome,'pt-BR'));
+  const linha=u=>{const adm=u.papel==='admin',eu=u.id===S.usuario,fixo=PERFIL_ACESSO[u.papel];
     const nm=`<td><div class="row tight" style="flex-wrap:nowrap"><span class="avatar sm" style="background:${adm?'#141A3C':corPessoa(u.id)}">${esc(ini(u.nome))}</span><span><b>${esc(u.nome)}</b>${eu?' (você)':''}<br><small class="muted">${esc(u.usuario||loginDe(u.id))}</small></span></div></td>`;
-    const perfil=`<td>${adm?'<span class="pill pd">Administrador</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" aria-label="Perfil de ${esc(u.nome)}" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil"':''}>${opt('gestor','Gestão',u.papel)}${opt('analista','Analista',u.papel==='brindes'?'analista':u.papel)}${u.papel==='brindes'?opt('brindes','Só brindes',u.papel):''}</select>`}</td>`;
-    const acc=tot?`<td colspan="${ACESSO_MODS.length+(CLOUD?1:0)}" class="muted" style="text-align:center">Acesso total a tudo${CLOUD?', inclusive brindes':''}</td>`
-      :`${ACESSO_MODS.map(m=>`<td style="text-align:center"><input type="checkbox" data-eqa="${esc(u.id)}" data-eqm="${m.id}" aria-label="${esc(u.nome)}: ${m.t}" ${acessoDe(u)[m.id]?'checked':''}></td>`).join('')}
-      ${CLOUD?`<td><select data-eq="${esc(u.id)}" data-eqf="brindes" style="min-width:150px" aria-label="Brindes de ${esc(u.nome)}">${u.papel==='brindes'?'':opt('','Sem acesso',u.brindes||'')}${opt('operador','Operador',u.brindes||'')}${opt('gestor','Gestor de brindes',u.brindes||'')}</select></td>`:''}`;
-    const ext=tot?'<td></td>':`<td><select data-eqpre="${esc(u.id)}" style="min-width:160px" aria-label="Modelo de acesso para ${esc(u.nome)}">${MODELOS_ACESSO.map(([k,l])=>opt(k,l,'')).join('')}</select></td>`;
+    const cargo=`<td><input type="text" value="${esc(u.cargo||'')}" data-eq="${esc(u.id)}" data-eqf="cargo" maxlength="60" placeholder="Cargo (opcional)" aria-label="Cargo de ${esc(u.nome)}" style="min-width:140px"></td>`;
+    const perfil=`<td>${adm?'<span class="pill pd">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" aria-label="Perfil de ${esc(u.nome)}" style="min-width:185px" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil"':''}>${opt('gestor','Acesso irrestrito',u.papel)}${opt('analista','Analista',u.papel)}${opt('leitura','Somente leitura',u.papel)}${CLOUD||u.papel==='brindes'?opt('brindes','Estagiário / externo',u.papel):''}</select>`}</td>`;
+    const acc=fixo?`<td colspan="${ACESSO_MODS.length}" class="muted" style="text-align:center">${fixo}</td>`
+      :ACESSO_MODS.map(m=>{const nao=u.papel==='leitura'&&m.id==='criar';return `<td style="text-align:center">${nao?'<span class="muted" title="Somente leitura não altera projetos">—</span>':`<input type="checkbox" data-eqa="${esc(u.id)}" data-eqm="${m.id}" aria-label="${esc(u.nome)}: ${m.t}" ${acessoDe(u)[m.id]?'checked':''}>`}</td>`;}).join('');
     const senha=`<td><button class="btn sm" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></td>`;
-    return `<tr>${nm}${perfil}${acc}${ext}${CLOUD?senha:''}</tr>`;};
-  return `<div class="card"><h2>Quem acessa o quê</h2>
-    <p class="hint" style="margin:-6px 0 12px">Marque o que cada pessoa pode abrir. A mudança vale na hora e pode ser desfeita quando quiser. Quem fica sem nenhum item do sistema e com acesso a brindes entra só em brindes. A gestão e o administrador sempre têm acesso total.</p>
-    <div class="tbl-wrap"><table class="tbl" style="min-width:1080px"><thead><tr><th>Pessoa</th><th>Perfil</th>${ACESSO_MODS.map(m=>`<th style="text-align:center" title="${esc(m.d)}">${ACESSO_CURTO[m.id]}</th>`).join('')}${CLOUD?'<th>Brindes</th>':''}<th>Atalho</th>${CLOUD?'<th>Senha</th>':''}</tr></thead>
+    return `<tr>${nm}${cargo}${perfil}${acc}${CLOUD?senha:''}</tr>`;};
+  return `<div class="card"><h2>Perfis de acesso</h2>
+    <p class="hint" style="margin:-6px 0 12px">O perfil define o que a pessoa faz. O cargo (gerente, coordenador, analista…) é só um texto para você, não muda nenhum acesso.</p>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:760px"><tbody>${PERFIS_INFO.map(([k,t,d])=>`<tr><td style="white-space:nowrap;width:1%"><b>${t}</b></td><td>${d}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card mt"><h2>Quem acessa o quê</h2>
+    <p class="hint" style="margin:-6px 0 12px">Escolha o perfil de cada pessoa. Para Analista e Somente leitura, ainda dá para marcar quais itens ela abre. A mudança vale na hora e pode ser desfeita quando quiser.</p>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:1000px"><thead><tr><th>Pessoa</th><th>Cargo</th><th>Perfil</th>${ACESSO_MODS.map(m=>`<th style="text-align:center" title="${esc(m.d)}">${ACESSO_CURTO[m.id]}</th>`).join('')}${CLOUD?'<th>Senha</th>':''}</tr></thead>
     <tbody>${pessoas.map(linha).join('')}</tbody></table></div>
-    <p class="hint" style="margin:10px 0 0">Para incluir ou remover pessoas, e mudar nomes, use <button class="link" data-act="go" data-v="config" style="font-size:12.5px">Configurações</button>. Ninguém altera o próprio perfil nem remove o próprio acesso.</p></div>`;
+    <p class="hint" style="margin:10px 0 0">Para incluir ou remover pessoas, use <button class="link" data-act="go" data-v="config" style="font-size:12.5px">Configurações</button>. Ninguém altera o próprio perfil nem remove o próprio acesso.</p></div>`;
 };
 
 VIEW_FN.config=function(){
   const c=S.config;
   return `<div class="grid g2">
-  <div class="card"><h2>Equipe e perfis</h2><p class="hint" style="margin:-6px 0 12px">Gestão vê toda a carteira, lança orçamento e altera configurações. Analistas cadastram e acompanham projetos.${CLOUD?' Você cria o usuário e a senha inicial de cada pessoa. Ela pode trocar a senha depois, em Minha senha. O que cada pessoa pode abrir (projetos, relatórios, orçamento, Radar e brindes) fica na tela <button class="link" data-act="go" data-v="acessos" style="font-size:12.5px">Acessos</button>, que dá para mudar a qualquer momento.':''}</p>
+  <div class="card"><h2>Equipe e perfis</h2><p class="hint" style="margin:-6px 0 12px">Perfis: Administrador (fixo) e Acesso irrestrito fazem tudo; Analista vê e altera todos os projetos e atende brindes; Somente leitura só consulta; Estagiário / externo só entrega brindes.${CLOUD?' Você cria o usuário e a senha inicial de cada pessoa. Ela pode trocar a senha depois, em Minha senha. O perfil e o que cada pessoa abre ficam também na tela <button class="link" data-act="go" data-v="acessos" style="font-size:12.5px">Acessos</button>, que dá para mudar a qualquer momento.':''}</p>
     ${[...S.equipe].sort((a,b)=>(b.papel==='admin')-(a.papel==='admin')).map(u=>{const adm=u.papel==='admin',eu=u.id===S.usuario;
       return `<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><span class="avatar" style="background:${adm?'#141A3C':corPessoa(u.id)}">${esc(ini(u.nome))}</span><div style="flex:1 1 180px;min-width:0"><input type="text" value="${esc(u.nome)}" data-eq="${esc(u.id)}" data-eqf="nome" aria-label="Nome" ${adm&&!eu?'disabled':''}>${CLOUD?`<div class="hint" style="margin-top:2px">Usuário: <b>${esc(u.usuario||loginDe(u.id))}</b>${eu?' (você)':''} <button class="link" style="font-size:12.5px;margin-left:6px" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></div>`:''}</div>
-      ${adm?'<span class="pill pd" title="Perfil fixo: não pode ser alterado nem removido" style="white-space:nowrap">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" style="width:auto" aria-label="Perfil" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil, para não perder o acesso"':''}>${opt('gestor','Gestão',u.papel)}${opt('analista','Analista',u.papel)}${CLOUD||u.papel==='brindes'?opt('brindes','Só brindes',u.papel):''}</select>`}
+      ${adm?'<span class="pill pd" title="Perfil fixo: não pode ser alterado nem removido" style="white-space:nowrap">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" style="width:auto" aria-label="Perfil" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil, para não perder o acesso"':''}>${opt('gestor','Acesso irrestrito',u.papel)}${opt('analista','Analista',u.papel)}${opt('leitura','Somente leitura',u.papel)}${CLOUD||u.papel==='brindes'?opt('brindes','Estagiário / externo',u.papel):''}</select>`}
       <button class="icon-btn" data-act="eq-del" data-id="${esc(u.id)}" ${adm||S.equipe.length<2||(CLOUD&&eu)?'disabled':''} aria-label="Remover pessoa">×</button>
       </div>`;}).join('')}
     ${CLOUD?`<p class="hint" style="margin:6px 0 0">Ninguém altera o próprio perfil nem remove o próprio acesso. ${adminInfo()?'O administrador do sistema tem perfil fixo.':'Crie um administrador com perfil fixo em <button class="link" data-act="sis-go" data-tab="admin" style="font-size:12.5px">Sistema > Administração</button>.'}</p>`:''}
-    <div class="row" style="margin-top:12px"><input type="text" id="eq-nome" placeholder="Nome da pessoa" style="flex:1 1 160px;width:auto">${CLOUD?'<input type="text" id="eq-login" placeholder="Usuário (ex.: ana.lima)" autocapitalize="none" spellcheck="false" style="flex:1 1 150px;width:auto"><input type="password" id="eq-senha" placeholder="Senha inicial" autocomplete="new-password" style="flex:1 1 130px;width:auto">':''}<select id="eq-papel" style="width:auto">${opt('analista','Analista','analista')}${opt('gestor','Gestão','')}${CLOUD?opt('brindes','Só brindes',''):''}</select>${CLOUD?`<select id="eq-brindes" style="width:auto" aria-label="Acesso a brindes">${opt('','Brindes: sem acesso','')}${opt('operador','Brindes: operador','')}${opt('gestor','Brindes: gestor','')}</select>`:''}<button class="btn sm primary" data-act="eq-add">Adicionar</button></div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px"><span class="hint" style="margin:0">Acessos (para Analista):</span>${ACESSO_MODS.map(m=>`<label title="${esc(m.d)}" style="display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" id="eq-ac-${m.id}" checked>${m.t}</label>`).join('')}</div></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="eq-nome" placeholder="Nome da pessoa" style="flex:1 1 160px;width:auto">${CLOUD?'<input type="text" id="eq-login" placeholder="Usuário (ex.: ana.lima)" autocapitalize="none" spellcheck="false" style="flex:1 1 150px;width:auto"><input type="password" id="eq-senha" placeholder="Senha inicial" autocomplete="new-password" style="flex:1 1 130px;width:auto">':''}<input type="text" id="eq-cargo" placeholder="Cargo (opcional)" maxlength="60" style="flex:1 1 130px;width:auto"><select id="eq-papel" style="width:auto" aria-label="Perfil">${opt('analista','Analista','analista')}${opt('leitura','Somente leitura','')}${opt('gestor','Acesso irrestrito','')}${CLOUD?opt('brindes','Estagiário / externo',''):''}</select><button class="btn sm primary" data-act="eq-add">Adicionar</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px"><span class="hint" style="margin:0">Itens que abre (Analista e Somente leitura; leitura nunca altera):</span>${ACESSO_MODS.map(m=>`<label title="${esc(m.d)}" style="display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" id="eq-ac-${m.id}" checked>${m.t}</label>`).join('')}</div></div>
   <div class="card"><h2>Áreas demandantes</h2><p class="hint" style="margin:-6px 0 12px">Aparecem no cadastro de projetos. Novas áreas também podem ser criadas direto no cadastro.</p>
     <div class="chips">${c.demandantes.map((d,i)=>`<span class="chip" style="cursor:default;padding:5px 6px 5px 13px">${esc(d)}<button class="icon-btn" style="width:24px;height:24px;font-size:15px" data-act="dem-del" data-i="${i}" aria-label="Remover ${esc(d)}">×</button></span>`).join('')}</div>
     <div class="row" style="margin-top:12px"><input type="text" id="dem-add" placeholder="Nova área demandante" style="flex:1;width:auto"><button class="btn sm primary" data-act="dem-add">Adicionar</button></div></div>
@@ -2475,11 +2490,12 @@ const NOTAS=[
     'Calendário virou Programação, com três abas sobre os mesmos projetos: Calendário, Linha do tempo e Quadro de status. Eventos de 8 dias ou mais aparecem no calendário só na abertura e no encerramento, e ficam listados em Eventos em curso, inclusive os iniciados em meses anteriores. Há modos de exibição (todos, só pontuais, só longa duração, aberturas e encerramentos, períodos completos) e visões por mês, semana e agenda.',
     'Linha do tempo com barras e marcadores, linha de hoje, eventos simultâneos, zoom (semana, mês, trimestre, semestre, ano) e agrupamento por categoria, local ou responsável. Eventos ao mesmo tempo não são tratados como conflito.',
     'Quadro de status com os cinco status BACKLOG, PAUSA, EM ANDAMENTO, EM VALIDAÇÃO e FINALIZADO, e indicadores clicáveis. O status é escolhido pela equipe no cartão do projeto ou no formulário e fica separado da situação do evento (Previsto, Em curso, Encerrado, Sem data definida), que é calculada pelas datas. Sem status escolhido, vale a etapa: Concluído = Finalizado, Em execução = Em andamento. Os filtros valem para as três abas.',
-    'Nova tela Acessos (só para a gestão): uma tabela com todas as pessoas e o que cada uma pode abrir (ver projetos, incluir e editar, relatórios, orçamento, Radar e brindes). As mudanças valem na hora e podem ser desfeitas quando quiser. Há modelos prontos (Tudo, Só ver projetos, Só brindes).',
+    'Cinco perfis de acesso, mais simples: Administrador (fixo, não pode ser alterado nem removido), Acesso irrestrito (faz tudo, menos restaurar backups), Analista (vê e altera todos os projetos de todo mundo, o Radar e os pedidos de brindes; não mexe em equipe, configurações, orçamento global nem backups), Somente leitura (só consulta) e Estagiário / externo (só brindes: vê os pedidos e dá baixa na entrega, sem aceitar pedidos). O cargo de cada pessoa é um campo de texto livre, que não muda acessos.',
+    'Nova tela Acessos (só para a gestão): explica os perfis e mostra uma tabela com todas as pessoas, o perfil de cada uma e, para Analista e Somente leitura, os itens que ela abre (ver projetos, incluir e editar, relatórios, orçamento e Radar). As mudanças valem na hora e podem ser desfeitas quando quiser.',
     'Brindes agora abre dentro da ferramenta, como um item do menu, com o mesmo login. O formulário público para pedir brindes continua em brindes.html.',
     'Nova senha em passos guiados: a gestão gera uma senha provisória, e quando o usuário já existe o sistema mostra o link direto para o Firebase e os três passos para liberar a troca.',
     'Projetos agora abre em abas, como a planilha do PAC: Visão geral, PJ-Atacado e Varejo, Private, RPPS-Gov, Coligadas, Novos Canais, PF-Estilo e Varejo, Ações MKT, Pequenas despesas, Cultura / Rouanet, Esporte e Mobilizações. Cada aba mostra o consumo mês a mês (JAN a DEZ, com total e percentual) e dá para trocar para a lista de lançamentos, com as colunas da planilha. A Visão geral traz o consumo por área e por item orçamentário. A lista de projetos de antes continua no botão Lista.',
-    'Novo perfil Só brindes, para quem deve entrar apenas no painel de brindes (por exemplo, estagiários), sem ver projetos. Em Configurações, cada pessoa pode ter acesso a brindes como operador ou gestor de brindes.',
+    'Em brindes, quem aceita ou recusa um pedido é sempre alguém da equipe (Analista, Acesso irrestrito ou Administrador). O Estagiário / externo vê os pedidos novos e os aceitos, mas só dá baixa na entrega dos já aceitos. Quem tinha o antigo perfil Só brindes como gestor de brindes passa a ter o nível de entrega; se precisar de mais, mude o perfil na tela Acessos.',
     'Nova página brindes.html: formulário aberto, sem login, para pedir brindes, e painel logado com pedidos, estoque, inventário, movimentações e relatórios por área.',
     'As regras do Firestore ganharam a parte de brindes, do Radar e do acesso por item. Tudo o que já existia continua igual.',
     'Nenhum dado existente foi alterado. Esta versão não precisa de ajuste de dados.']},
@@ -2908,7 +2924,7 @@ function sisAdmin(){
   <div class="card"><h2>Proteções de acesso</h2><ul class="notas-l">
     <li>Ninguém altera o próprio perfil nem remove o próprio acesso.</li>
     <li>O administrador não pode ser rebaixado nem removido.</li>
-    <li>Sempre fica ao menos uma pessoa com perfil de gestão.</li>
+    <li>Sempre fica ao menos uma pessoa com acesso irrestrito.</li>
     <li>Essas travas valem no próprio banco de dados, não só na tela.</li></ul>
     <h3 class="subh">Regras de segurança do Firestore</h3>
     <p style="margin:0 0 10px">${SIS.regras==='ok'?pill('ok','Atualizadas para a versão 2.2'):SIS.regras==='desatualizadas'?pill('bad','Desatualizadas: publique o arquivo firestore.rules novo'):pill('neutral','Ainda não verificadas')}</p>
@@ -3005,7 +3021,7 @@ const ACT={
   'proj-aba':t=>{UI.proj.aba=t.dataset.aba;UI.proj.modo='abas';renderView();},
   'prog-tab':t=>{UI.prog.tab=t.dataset.tab;renderView();},
   'prog-adv':()=>{UI.prog.adv=!UI.prog.adv;renderView();},
-  'prog-limpar':()=>{const m=!isGestor();UI.calf={q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:UI.calf.pend,meus:m};renderView();},
+  'prog-limpar':()=>{const m=false;UI.calf={q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:UI.calf.pend,meus:m};renderView();},
   'prog-ind':t=>{UI.calf.ind=UI.calf.ind===t.dataset.k?'':t.dataset.k;renderView();},
   'prog-ind-off':()=>{UI.calf.ind='';renderView();},
   'prog-more':t=>{UI.prog.more[t.dataset.col]=true;renderView();},
@@ -3027,11 +3043,10 @@ const ACT={
     persist();render();toast(`${brl(v)} passaram para o item ${cp}. O total do orçamento não mudou.`);},
   'orc-del':t=>{if(!confirm('Excluir este lançamento do orçamento?'))return;S.orcamento=S.orcamento.filter(o=>o.id!==t.dataset.id);persist();render();},
   'eq-add':()=>{const n=$('#eq-nome').value.trim();if(!n){$('#eq-nome').focus();return;}let id=uid();
-    const papel=$('#eq-papel').value;
-    let br=CLOUD?(($('#eq-brindes')||{}).value||''):'';if(papel==='brindes'&&!br)br='operador';if(papel==='gestor')br='';
-    let ac;let papelFim=papel;
-    if(papel==='analista'){ac={};ACESSO_MODS.forEach(m=>ac[m.id]=!!($('#eq-ac-'+m.id)||{}).checked);if(ac.criar||ac.relatorios)ac.projetos=true;
-      if(!ACESSO_MODS.some(m=>ac[m.id])){if(!br){toast('Marque ao menos um acesso, ou dê acesso a brindes');return;}papelFim='brindes';ac=undefined;}}
+    const papelFim=$('#eq-papel').value,cargo=(($('#eq-cargo')||{}).value||'').trim().slice(0,60);
+    let ac;
+    if(papelFim==='analista'||papelFim==='leitura'){ac={};ACESSO_MODS.forEach(m=>ac[m.id]=!!($('#eq-ac-'+m.id)||{}).checked);if(papelFim==='leitura')ac.criar=false;if(ac.criar||ac.relatorios)ac.projetos=true;
+      if(!ACESSO_MODS.some(m=>ac[m.id])){toast('Marque ao menos um item para a pessoa abrir');return;}}
     if(CLOUD){const l=normLogin($('#eq-login').value),sn=$('#eq-senha').value;
       if(!loginValido(l)){toast('Usuário: de 3 a 30 caracteres, só letras minúsculas, números, ponto, hífen ou sublinhado');$('#eq-login').focus();return;}
       if(sn.length<6){toast('A senha inicial precisa ter pelo menos 6 caracteres');$('#eq-senha').focus();return;}
@@ -3039,10 +3054,10 @@ const ACT={
       const bt=$('[data-act="eq-add"]');bt.disabled=true;
       criarLogin(l,sn).then(r=>{
         if(r==='existe'&&!confirm(`O usuário "${l}" já existiu no sistema. Reativar o acesso? A senha continua a antiga; para trocar, use Nova senha.`)){bt.disabled=false;return;}
-        S.equipe.push(Object.assign({id,nome:n,papel:papelFim,usuario:l},br?{brindes:br}:{},ac?{acesso:ac}:{}));persist();render();toast(`${n} incluído. Passe o usuário ${l} e a senha inicial para a pessoa.`);
+        S.equipe.push(Object.assign({id,nome:n,papel:papelFim,usuario:l},cargo?{cargo}:{},ac?{acesso:ac}:{}));persist();render();toast(`${n} incluído. Passe o usuário ${l} e a senha inicial para a pessoa.`);
       }).catch(e=>{bt.disabled=false;toast(authMsg(e));});
       return;}
-    S.equipe.push(Object.assign({id,nome:n,papel:papelFim},ac?{acesso:ac}:{}));persist();render();toast('Pessoa adicionada');},
+    S.equipe.push(Object.assign({id,nome:n,papel:papelFim},cargo?{cargo}:{},ac?{acesso:ac}:{}));persist();render();toast('Pessoa adicionada');},
   'eq-del':t=>{const id=t.dataset.id;if((S.equipe.find(u=>u.id===id)||{}).papel==='admin'){toast('O administrador do sistema não pode ser removido');return;}if(CLOUD&&id===S.usuario){toast('Você não pode remover o próprio acesso');return;}if(S.equipe.filter(u=>['gestor','admin'].includes(u.papel)&&u.id!==id).length===0){toast('Mantenha ao menos uma pessoa com perfil de gestão');return;}
     if(!confirm(`Remover ${nome(id)} da equipe? Os projetos continuam, mas sem essa pessoa como responsável.`))return;
     S.equipe=S.equipe.filter(u=>u.id!==id);S.projetos.forEach(p=>p.responsaveis=p.responsaveis.filter(x=>x!==id));if(S.usuario===id)S.usuario=S.equipe.find(u=>['gestor','admin'].includes(u.papel)).id;persist();render();},
@@ -3110,33 +3125,28 @@ function onField(e){
   if(ds.ind!==undefined&&UI.indDraft){const k=ds.ind.split('.');if(k.length>1)UI.indDraft[k[0]][k[1]]=t.value;else UI.indDraft[k[0]]=t.value;
     const p=proj(UI.indSel),c=$('#indcalc');if(p&&c&&ds.ind!=='obs')c.innerHTML=calcHTML(p,UI.indDraft);return;}
   if(ds.ano!==undefined&&e.type==='change'){S.anoAtivo=+t.value;savePrefs({ano:S.anoAtivo});if(!CLOUD)persist();render();return;}
-  if(ds.who!==undefined&&e.type==='change'){S.usuario=t.value;const g=isGestor();UI.f.meus=!g;UI.acomp.meus=!g;UI.calf.meus=!g;persist();render();toast(`Perfil: ${user().nome} (${(PAPEL[user().papel]||'').toLowerCase()})`);return;}
+  if(ds.who!==undefined&&e.type==='change'){S.usuario=t.value;UI.f.meus=false;UI.acomp.meus=false;UI.calf.meus=false;persist();render();toast(`Perfil: ${user().nome} (${(PAPEL[user().papel]||'').toLowerCase()})`);return;}
   if(ds.cfg!==undefined&&e.type==='change'){const v=parseValor(t.value);if(v>0){S.config[ds.cfg]=v;t.value=fmtInput(v);persist();render();toast('Limite atualizado');}return;}
   if(ds.orcitem!==undefined&&e.type==='change'){const o=S.orcamento.find(x=>x.id===ds.orcitem);if(!o||!isGestor())return;
     o.item=t.value==='550'?'550':'520';persist();render();toast(`Lançamento movido para o item ${ITENS.find(x=>x.id===o.item).cod}`);return;}
-  if(ds.eqpre!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqpre),k=t.value;if(!u||['admin','gestor'].includes(u.papel)||!k)return;
-    const cur=acessoDe(u);
-    if(k==='tudo'){u.papel='analista';u.acesso=Object.fromEntries(ACESSO_MODS.map(m=>[m.id,true]));}
-    else if(k==='projetos'){u.papel='analista';u.acesso=Object.fromEntries(ACESSO_MODS.map(m=>[m.id,m.id==='projetos']));}
-    else if(k==='brindes'){if(!u.brindes)u.brindes='operador';u.papel='brindes';delete u.acesso;}
-    persist();render();toast(`${u.nome}: ${MODELOS_ACESSO.find(x=>x[0]===k)[1].toLowerCase()}`);return;}
-  if(ds.eqa!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqa);if(!u||['admin','gestor'].includes(u.papel))return;
+  if(ds.eqa!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqa);if(!u||['admin','gestor','brindes'].includes(u.papel))return;
     const a=acessoDe(u);a[ds.eqm]=t.checked;
     if(t.checked&&['criar','relatorios'].includes(ds.eqm))a.projetos=true;
     if(!t.checked&&ds.eqm==='projetos'){a.criar=false;a.relatorios=false;}
-    if(!ACESSO_MODS.some(m=>a[m.id])){
-      if(!u.brindes){t.checked=true;toast('Deixe ao menos um acesso marcado, ou dê acesso a brindes');return;}
-      u.papel='brindes';delete u.acesso;toast(`${u.nome}: sem itens do sistema, entra só em brindes`);
-    }else{if(u.papel==='brindes')u.papel='analista';u.acesso=a;}
-    persist();render();return;}
+    if(u.papel==='leitura')a.criar=false;
+    if(!ACESSO_MODS.some(m=>a[m.id])){t.checked=true;toast('Deixe ao menos um item marcado');return;}
+    u.acesso=a;persist();render();return;}
   if(ds.eq!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eq);
     if(ds.eqf==='papel'&&(u.papel==='admin'||t.value==='admin')){t.value=u.papel;toast('O perfil de administrador é fixo');return;}
     if(ds.eqf==='papel'&&CLOUD&&u.id===S.usuario){t.value=u.papel;toast('Ninguém altera o próprio perfil, para não perder o acesso');return;}
-    if(ds.eqf==='papel'&&t.value!=='gestor'&&!S.equipe.some(x=>['gestor','admin'].includes(x.papel)&&x.id!==u.id)){toast('Mantenha ao menos uma pessoa com perfil de gestão');t.value='gestor';return;}
+    if(ds.eqf==='papel'&&t.value!=='gestor'&&!S.equipe.some(x=>['gestor','admin'].includes(x.papel)&&x.id!==u.id)){toast('Mantenha ao menos uma pessoa com acesso irrestrito');t.value='gestor';return;}
     if(ds.eqf==='nome'&&u.papel==='admin'&&u.id!==S.usuario){t.value=u.nome;return;}
-    if(ds.eqf==='brindes'&&u.papel==='brindes'&&!t.value){t.value=u.brindes||'operador';toast('Quem tem o perfil Só brindes precisa de um nível de acesso');return;}
+    if(ds.eqf==='papel'){const novo=t.value,antes=u.papel;u.papel=novo;delete u.brindes;
+      if(novo==='analista'||novo==='leitura'){const a=u.acesso?Object.assign({},u.acesso):null;if(novo==='leitura'){const b=a||Object.fromEntries(ACESSO_MODS.map(m=>[m.id,true]));b.criar=false;u.acesso=b;}else if(a){if(antes==='leitura'){a.criar=true;a.projetos=true;}u.acesso=a;}else delete u.acesso;}
+      else delete u.acesso;
+      persist();render();toast(`${u.nome}: ${PAPEL[novo]}`);return;}
+    if(ds.eqf==='cargo'){u.cargo=t.value.trim().slice(0,60);persist();return;}
     u[ds.eqf]=ds.eqf==='nome'?(t.value.trim()||u.nome):t.value;
-    if(ds.eqf==='papel'){if(t.value==='brindes'&&!u.brindes)u.brindes='operador';if(t.value==='gestor')u.brindes='';if(t.value!=='analista')delete u.acesso;}
     persist();render();return;}
   if(ds.pp!==undefined&&e.type==='change'){const r=S.config.pendPadrao[+ds.pp];r[ds.ppf]=ds.ppf==='dias'?Math.max(0,+t.value||0):t.value;persist();return;}
 }
@@ -3248,14 +3258,14 @@ function radarFiltrado(){
     .filter(x=>(!RD.f.tipo||x.tipo===RD.f.tipo)&&(!q||semAc([x.titulo,x.tituloOriginal,x.resumo,x.veiculo,(x.tags||[]).join(' ')].join(' ')).includes(q)));
 }
 function radarLista(){
-  const g=isGestor(),l=radarFiltrado();
+  const g=podeRadar(),l=radarFiltrado();
   if(!l.length)return `<div class="card"><div class="empty"><b>${(S.radar||[]).length?'Nada encontrado com esse filtro.':'O Radar ainda está vazio.'}</b>${(S.radar||[]).length?'Tire o filtro ou mude a busca.':g?'Publique um item, importe o pacote da semana ou carregue os cases iniciais.':'A gestão publica aqui cases, notícias e artigos de marketing e marca.'}</div></div>`;
   return `<div class="rd-grid">${l.map(x=>radarCard(x,g)).join('')}</div>`;
 }
 /* Correção de cases iniciais que já estavam no Radar com link que deixou de funcionar */
 const RADAR_LINKS_QUEBRADOS={'seed-dove':'https://thinkwithgoogle.com/marketing-strategies/video/dove-real-beauty-sketches','seed-redbull':'https://digiday.com/brands/what-red-bull-can-teach-content-marketers'};
 function radarCorrigir(){
-  if(!isGestor()||!S.radar||radarCorrigir._f)return 0;let n=0;
+  if(!podeRadar()||!S.radar||radarCorrigir._f)return 0;let n=0;
   Object.entries(RADAR_LINKS_QUEBRADOS).forEach(([id,velha])=>{
     const i=S.radar.findIndex(x=>x.id===id&&x.url===velha),sd=RADAR_SEED.find(x=>x.id===id);
     if(i>=0&&sd){const ant=S.radar[i];S.radar[i]=normRadar(Object.assign({},sd,{publicadoEm:ant.publicadoEm,publicadoPor:ant.publicadoPor}),id);n++;}});
@@ -3264,7 +3274,7 @@ function radarCorrigir(){
 }
 VIEW_FN.radar=function(){
   setTimeout(()=>{try{if(UI.view==='radar'&&radarCorrigir())render();}catch(e){console.error(e);}},0);
-  const g=isGestor(),faltam=RADAR_SEED.filter(s=>!(S.radar||[]).some(x=>x.id===s.id)).length;
+  const g=podeRadar(),faltam=RADAR_SEED.filter(s=>!(S.radar||[]).some(x=>x.id===s.id)).length;
   return `${CLOUD&&SIS.radarSemRegra?`<div class="err" style="margin-bottom:14px">As regras de segurança do Firestore ainda não incluem o Radar. ${g?'Cole o arquivo firestore.rules da versão 2.2 no console do Firebase (Firestore Database > Regras) e publique. Seus dados continuam seguros.':'Peça à gestão para atualizar as regras do Firestore.'}</div>`:''}
   <div class="rd-bar">
     <div class="rd-chips" role="group" aria-label="Tipo de conteúdo">${[['','Tudo'],['case','Cases'],['noticia','Notícias'],['artigo','Artigos acadêmicos']].map(([v,l])=>`<button class="rd-chip${RD.f.tipo===v?' on':''}" data-act="rd-tipo" data-v="${v}">${l}</button>`).join('')}</div>
@@ -3335,10 +3345,10 @@ function rdParse(txt){
 }
 Object.assign(ACT,{
   'rd-tipo':t=>{RD.f.tipo=t.dataset.v;renderView();},
-  'rd-novo':()=>{if(!isGestor())return;UI.modal={type:'rd-novo',id:null};renderOverlay();},
-  'rd-edit':t=>{if(!isGestor())return;UI.modal={type:'rd-novo',id:t.dataset.id};renderOverlay();},
+  'rd-novo':()=>{if(!podeRadar())return;UI.modal={type:'rd-novo',id:null};renderOverlay();},
+  'rd-edit':t=>{if(!podeRadar())return;UI.modal={type:'rd-novo',id:t.dataset.id};renderOverlay();},
   'rd-salvar':()=>{
-    if(!isGestor())return;const v=id=>($('#'+id)||{}).value||'';
+    if(!podeRadar())return;const v=id=>($('#'+id)||{}).value||'';
     const x=normRadar({tipo:v('rd-tipo'),idioma:v('rd-idioma'),titulo:v('rd-titulo'),tituloOriginal:v('rd-orig'),veiculo:v('rd-veiculo'),data:v('rd-data'),url:v('rd-url'),autores:v('rd-autores'),
       resumo:v('rd-resumo'),porQueImporta:v('rd-why'),trechoOriginal:v('rd-tro'),trechoPt:v('rd-trp'),tags:v('rd-tags')},UI.modal.id||uid());
     const ant=UI.modal.id?S.radar.find(y=>y.id===UI.modal.id):null;
@@ -3346,14 +3356,14 @@ Object.assign(ACT,{
     if(ant){x.extras=ant.extras||[];x.publicadoEm=ant.publicadoEm;x.publicadoPor=ant.publicadoPor;if(!$('#rd-pais')){x.pais=ant.pais||'';}S.radar=S.radar.map(y=>y.id===x.id?x:y);}
     else S.radar.push(x);
     UI.modal=null;persist();render();toast(ant?'Item atualizado':'Item publicado no Radar');},
-  'rd-del':t=>{if(!isGestor())return;const x=S.radar.find(y=>y.id===t.dataset.id);if(!x||!confirm(`Excluir "${x.titulo}" do Radar?`))return;S.radar=S.radar.filter(y=>y.id!==x.id);persist();render();toast('Item excluído');},
-  'rd-seed':()=>{if(!isGestor())return;const falt=RADAR_SEED.filter(s=>!S.radar.some(x=>x.id===s.id));if(!falt.length)return;
+  'rd-del':t=>{if(!podeRadar())return;const x=S.radar.find(y=>y.id===t.dataset.id);if(!x||!confirm(`Excluir "${x.titulo}" do Radar?`))return;S.radar=S.radar.filter(y=>y.id!==x.id);persist();render();toast('Item excluído');},
+  'rd-seed':()=>{if(!podeRadar())return;const falt=RADAR_SEED.filter(s=>!S.radar.some(x=>x.id===s.id));if(!falt.length)return;
     const t0=Date.now();falt.forEach((s,i)=>S.radar.push(normRadar(Object.assign({},s,{publicadoEm:new Date(t0-i*1000).toISOString()}),s.id)));
     persist();render();toast(`${falt.length} ${falt.length>1?'itens publicados':'item publicado'} no Radar`);},
-  'rd-import':()=>{if(!isGestor())return;UI.modal={type:'rd-import',txt:'',prev:null,err:''};renderOverlay();},
+  'rd-import':()=>{if(!podeRadar())return;UI.modal={type:'rd-import',txt:'',prev:null,err:''};renderOverlay();},
   'rd-conferir':()=>{const txt=($('#rd-pack')||{}).value||'';const r=rdParse(txt);UI.modal={type:'rd-import',txt,prev:r.prev||null,err:r.err||''};renderOverlay();},
   'rd-pick':t=>{const o=UI.modal&&UI.modal.prev&&UI.modal.prev[+t.dataset.i];if(o)o.on=t.checked;},
-  'rd-publicar':()=>{if(!isGestor())return;const pv=(UI.modal&&UI.modal.prev||[]).filter(o=>o.on&&!o.pr.length);
+  'rd-publicar':()=>{if(!podeRadar())return;const pv=(UI.modal&&UI.modal.prev||[]).filter(o=>o.on&&!o.pr.length);
     if(!pv.length){toast('Marque ao menos um item para publicar');return;}
     const t0=Date.now();pv.forEach((o,i)=>{o.x.publicadoEm=new Date(t0-i*1000).toISOString();o.x.publicadoPor=S.usuario;S.radar.push(o.x);});
     UI.modal=null;persist();render();toast(`${pv.length} ${pv.length>1?'itens publicados':'item publicado'} no Radar`);}
