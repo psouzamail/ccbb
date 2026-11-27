@@ -36,6 +36,12 @@ a{color:var(--azul-ink)}
 .top .sp{flex:1}
 .top .who{font-size:13px;opacity:.85}
 .top a,.top .lnk{color:#fff;font-size:13px;font-weight:700;background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+.marca{display:inline-flex;align-items:center;gap:7px;color:#fff;font-size:20px;font-weight:300;letter-spacing:.3px;line-height:1}
+.marca b{background:var(--amarelo);color:var(--navy);border-radius:7px;padding:4px 8px;font-weight:800;letter-spacing:0}
+.marca-img{height:30px;width:auto;display:block}
+.hero-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hero-top .sp{flex:1}.hero-top .marca{font-size:24px}.hero-top .marca-img{height:38px}
+.lnk-hero,.lnk-cod{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer}.lnk-hero:hover{background:rgba(255,255,255,.12)}
+.lnk-cod{border-color:var(--line);color:var(--azul-ink);padding:2px 10px;font-family:ui-monospace,monospace}
 .logo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--amarelo);color:var(--navy);font-weight:800;font-size:15px}
 .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 80px}
 .narrow{max-width:760px}
@@ -90,7 +96,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .hero .in{max-width:760px;margin:0 auto}
 .hero h1{font-size:28px;font-weight:800;margin:10px 0 6px;color:#fff}
 .hero p{margin:0;opacity:.85;max-width:56ch}
-.pull{margin-top:-34px}
+.pull{margin-top:-34px}.hero-top+h1{margin-top:24px}
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
 .it{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
 .it.sel{border-color:var(--azul);background:var(--azul-soft)}
@@ -258,6 +264,22 @@ const novoId=n=>F.doc(col(n)).id;
 const meuEmail=()=>String((auth.currentUser&&auth.currentUser.email)||'').toLowerCase();
 const meuLogin=()=>loginDe(meuEmail());
 const agora=()=>Date.now();
+/* marca no topo: quando o arquivo da logomarca for fornecido, colocar o endereço de dados (data:image/...) em LOGO_SRC */
+const LOGO_SRC='';
+const marca=()=>LOGO_SRC?`<img class="marca-img" src="${LOGO_SRC}" alt="BB Asset">`:`<span class="marca" role="img" aria-label="BB Asset"><b>BB</b>Asset</span>`;
+/* consulta pública do pedido: cópia enxuta (sem nomes) que a pessoa lê pelo código. Falhar aqui nunca atrapalha o pedido */
+const consultaDe=(d)=>{
+  const o={cod:d.cod,status:d.status,itens:(d.itens||[]).map(i=>{const x={nome:String(i.nome||'').slice(0,120),qtd:i.qtd};if(i.qtdAceita!=null)x.qtdAceita=i.qtdAceita;return x;}),criadoEm:d.criadoEm||agora(),atualizadoEm:agora()};
+  if((d.status==='recusado'||d.status==='cancelado')&&d.motivo)o.motivo=String(d.motivo).slice(0,300);
+  if(d.status==='entregue'&&d.entregueEm)o.entregueEm=d.entregueEm;
+  return o;
+};
+async function espelharConsulta(id){
+  try{
+    const ps=await F.getDoc(dref('brindes_pedidos',id));if(!ps.exists()||!ps.data().cod)return;
+    const b=F.writeBatch(db);b.set(dref('brindes_consulta',ps.data().cod),consultaDe(ps.data()),{merge:true});await b.commit();
+  }catch(e){console.warn('consulta pública não atualizada',e);}
+}
 
 function erroMsg(e){
   const c=e&&e.code||'';
@@ -321,6 +343,7 @@ async function aceitarPedido(p,qtds,extra){
       itens:ids.map(id=>({id,nome:agrup[id].nome,qtd:agrup[id].qtd,qtdAceita:Math.max(0,int0(qtds[id]))})),
       aceitoPor:meuEmail(),aceitoEm:agora(),obsAceite:extra.obs||''});
   });
+  await espelharConsulta(p.id);
 }
 /* cancelar um pedido já aceito devolve as unidades ao estoque */
 async function cancelarAceito(p,motivo){
@@ -336,6 +359,7 @@ async function cancelarAceito(p,motivo){
     });
     tx.update(pr,{status:'cancelado',canceladoPor:meuEmail(),canceladoEm:agora(),motivo:motivo||''});
   });
+  await espelharConsulta(p.id);
 }
 async function recusarPedido(p,motivo){
   await F.runTransaction(db,async tx=>{
@@ -343,6 +367,7 @@ async function recusarPedido(p,motivo){
     if(!ps.exists()||ps.data().status!=='novo')throw falha('Este pedido já foi tratado por outra pessoa. A tela vai atualizar.');
     tx.update(pr,{status:'recusado',recusadoPor:meuEmail(),recusadoEm:agora(),motivo:motivo||''});
   });
+  await espelharConsulta(p.id);
 }
 async function entregarPedido(p,para,obs){
   await F.runTransaction(db,async tx=>{
@@ -350,6 +375,7 @@ async function entregarPedido(p,para,obs){
     if(!ps.exists()||ps.data().status!=='aceito')throw falha('Este pedido mudou de situação. A tela vai atualizar.');
     tx.update(pr,{status:'entregue',entreguePor:meuEmail(),entregueEm:agora(),entreguePara:para||'',obsEntrega:obs||''});
   });
+  await espelharConsulta(p.id);
 }
 /* entrada, saída avulsa ou ajuste de um brinde. delta>0 entra, delta<0 sai */
 async function mexerEstoque(id,{tipo,delta,novoTotal,obs}){
@@ -407,7 +433,7 @@ async function removerOpcao(campo,valor){
 /* ======================================================================
    Parte 2: formulário aberto (sem login)
    ====================================================================== */
-const FORM={nome:'',setor:'',setorOutro:'',dep:'',depOutro:'',obs:'',ate:'',busca:'',cesta:{},carregando:true,erro:'',enviando:false,ok:null,hp:''};
+const FORM={nome:'',setor:'',setorOutro:'',dep:'',depOutro:'',obs:'',ate:'',busca:'',cesta:{},carregando:true,erro:'',enviando:false,ok:null,hp:'',consAberta:false,consCod:'',consCarr:false,consRes:null,consErro:''};
 const PUB={vitrine:[],opcoes:null,config:{aberto:true,aviso:''}};
 const MAX_ITENS=8,MAX_QTD=500;
 
@@ -453,15 +479,16 @@ function barraCesta(){
 
 function renderForm(){
   const app=$('#app');
-  const topo=`<div class="hero"><div class="in"><span class="logo" aria-hidden="true">B</span><h1>Solicitação de brindes</h1><p>Escolha os brindes e envie seu pedido. A equipe de marketing da BB Asset analisa e retorna.</p></div></div>`;
+  const topo=`<div class="hero"><div class="in"><div class="hero-top">${marca()}<span class="sp"></span><button type="button" class="lnk-hero" data-act="abrir-cons">Consultar meu pedido</button></div><h1>Solicitação de brindes</h1><p>Escolha os brindes e envie seu pedido. A equipe de marketing da BB Asset analisa e retorna.</p></div></div>`;
   const rodape=`<p class="muted" style="text-align:center;font-size:13px;margin-top:26px">Equipe de marketing: <a href="#painel">acessar o painel</a></p>`;
+  if(FORM.consAberta){app.innerHTML=topo+consultaHTML()+'</div>';return;}
   if(FORM.ok){
     app.innerHTML=topo+`<div class="wrap narrow pull"><div class="card stack" style="text-align:center;padding:28px 22px">
       <h2 style="justify-content:center;font-size:20px">Pedido enviado!</h2>
       <div><span class="proto">${esc(FORM.ok)}</span></div>
-      <p style="margin:0">Guarde este código. Se precisar falar com a equipe sobre o pedido, informe o código <b>${esc(FORM.ok)}</b>.</p>
+      <p style="margin:0">Guarde este código. Com ele você acompanha a resposta aqui mesmo, em <b>Consultar meu pedido</b>, e também pode citá-lo se falar com a equipe.</p>
       <p class="muted" style="margin:0">O pedido ainda será analisado: a baixa no estoque só acontece quando a equipe aceitar.</p>
-      <div><button class="btn primary" data-act="outro">Fazer outro pedido</button></div></div>${rodape}</div>`;
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="abrir-cons" data-cod="${esc(FORM.ok)}">Acompanhar este pedido</button><button class="btn" data-act="outro">Fazer outro pedido</button></div></div>${rodape}</div>`;
     return;
   }
   if(FORM.carregando){app.innerHTML=topo+`<div class="wrap narrow pull"><div class="card"><div class="empty">Carregando…</div></div></div>`;return;}
@@ -490,6 +517,45 @@ function renderForm(){
     <div id="f-erro" class="alert bad" style="display:none;margin-bottom:14px"></div>
     <div class="carrinho"><div id="f-resumo" style="flex:1">${barraCesta()}</div><button type="submit" class="btn primary" id="f-enviar"${FORM.enviando?' disabled':''}>${FORM.enviando?'Enviando…':'Enviar pedido'}</button></div>
     ${rodape}</form></div>`;
+}
+
+/* ---- consulta do pedido pelo código ---- */
+const ROT_CONS={novo:['Recebido','azul','Seu pedido chegou e aguarda a análise da equipe de marketing.'],aceito:['Aprovado','ok','Seu pedido foi aprovado. A equipe vai providenciar a entrega.'],entregue:['Entregue','ok','Seu pedido foi entregue.'],recusado:['Não atendido','bad','Não foi possível atender o pedido desta vez.'],cancelado:['Cancelado','bad','Este pedido foi cancelado.']};
+const codsSalvos=()=>{try{return JSON.parse(localStorage.getItem('bb-brindes-cods')||'[]').filter(x=>typeof x==='string').slice(0,10);}catch(e){return [];}};
+const guardarCod=c=>{try{localStorage.setItem('bb-brindes-cods',JSON.stringify([c,...codsSalvos().filter(x=>x!==c)].slice(0,10)));}catch(e){}};
+function consultaHTML(){
+  const r=FORM.consRes,salvos=codsSalvos().filter(c=>!r||r.cod!==c);
+  let res='';
+  if(FORM.consCarr)res='<div class="empty">Consultando…</div>';
+  else if(FORM.consErro)res=`<div class="alert bad">${esc(FORM.consErro)}</div>`;
+  else if(r){
+    const [rot,cor,txt]=ROT_CONS[r.status]||['Em análise','azul','Seu pedido está em análise.'];
+    const its=(r.itens||[]).map(i=>{const q=(r.status==='novo'||r.status==='recusado'||i.qtdAceita==null)?i.qtd:i.qtdAceita;const dif=(r.status!=='novo'&&r.status!=='recusado'&&i.qtdAceita!=null&&i.qtdAceita!==i.qtd);return `<li>${q} × ${esc(i.nome)}${dif?` <span class="muted">(você pediu ${i.qtd})</span>`:''}</li>`;}).join('');
+    res=`<div class="stack"><div><span class="proto">${esc(r.cod)}</span></div>
+      <div><span class="pill ${cor}" style="font-size:14px;padding:4px 12px">${rot}</span></div>
+      <p style="margin:0">${txt}</p>
+      ${r.motivo?`<p style="margin:0"><b>Motivo:</b> ${esc(r.motivo)}</p>`:''}
+      <ul style="margin:0;padding-left:20px">${its}</ul>
+      <p class="muted" style="margin:0;font-size:13px">Pedido feito em ${fdh(r.criadoEm)}${r.atualizadoEm&&ms(r.atualizadoEm)-ms(r.criadoEm)>60000?` · atualizado em ${fdh(r.atualizadoEm)}`:''}${r.entregueEm?` · entregue em ${fdh(r.entregueEm)}`:''}</p></div>`;
+  }
+  return `<div class="wrap narrow pull"><div class="card stack"><h2>Consultar meu pedido</h2>
+    <form id="fc" novalidate class="stack"><div class="field"><label for="c-cod">Código do pedido</label><input type="text" id="c-cod" data-in="consCod" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Ex.: BR-A2B3C" value="${esc(FORM.consCod)}"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn primary">Consultar</button><button type="button" class="btn" data-act="fechar-cons">Voltar ao formulário</button></div></form>
+    ${salvos.length?`<p class="muted" style="margin:6px 0 0;font-size:13px">Pedidos feitos neste aparelho: ${salvos.map(c=>`<button type="button" class="lnk-cod" data-act="abrir-cons" data-cod="${esc(c)}">${esc(c)}</button>`).join(' ')}</p>`:''}
+    ${res}</div></div>`;
+}
+async function consultarPedido(){
+  let c=String(FORM.consCod||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(c&&!c.startsWith('BR-'))c='BR-'+c.replace(/^BR/,'').replace(/^-/,'');
+  FORM.consCod=c;FORM.consRes=null;FORM.consErro='';
+  if(!/^BR-[A-Z0-9]{5}$/.test(c)){FORM.consErro='Digite o código completo do pedido, como BR-A2B3C.';renderForm();return;}
+  FORM.consCarr=true;renderForm();
+  try{
+    const d=await F.getDoc(dref('brindes_consulta',c));
+    if(d.exists()){FORM.consRes=d.data();guardarCod(c);}
+    else FORM.consErro='Não encontramos esse código. Confira se digitou certo. Pedidos feitos antes desta função ainda não podem ser consultados aqui: fale com a equipe de marketing.';
+  }catch(e){console.error(e);FORM.consErro='Não foi possível consultar agora. Tente de novo em instantes.';}
+  FORM.consCarr=false;renderForm();
 }
 
 function validarForm(){
@@ -524,13 +590,15 @@ async function enviarPedido(){
   try{
     const b=F.writeBatch(db);b.set(dref('brindes_pedidos',novoId('brindes_pedidos')),dados);await b.commit();
     try{localStorage.setItem('bb-brindes-ultimo',String(Date.now()));}catch(e){}
+    guardarCod(cod);
+    try{const b2=F.writeBatch(db);b2.set(dref('brindes_consulta',cod),{cod,status:'novo',itens:itens.map(i=>({nome:i.nome,qtd:i.qtd})),criadoEm:F.serverTimestamp(),atualizadoEm:F.serverTimestamp()});await b2.commit();}catch(e){console.warn('consulta pública não criada',e);}
     FORM.enviando=false;FORM.ok=cod;renderForm();window.scrollTo(0,0);
   }catch(e){
     console.error(e);FORM.enviando=false;renderForm();
     const er2=$('#f-erro');er2.textContent=(e&&e.code==='permission-denied')?'Não foi possível enviar. Os pedidos podem estar pausados no momento ou algum campo está fora do permitido. Tente de novo em instantes.':erroMsg(e);er2.style.display='block';
   }
 }
-function zerarForm(){Object.assign(FORM,{nome:FORM.nome,setor:'',setorOutro:'',dep:FORM.dep,depOutro:FORM.depOutro,obs:'',ate:'',busca:'',cesta:{},ok:null,enviando:false,hp:''});}
+function zerarForm(){Object.assign(FORM,{consAberta:false,consRes:null,consErro:'',nome:FORM.nome,setor:'',setorOutro:'',dep:FORM.dep,depOutro:FORM.depOutro,obs:'',ate:'',busca:'',cesta:{},ok:null,enviando:false,hp:''});}
 
 function ligarForm(){
   const app=$('#app');
@@ -539,6 +607,8 @@ function ligarForm(){
     const a=t.dataset.act,id=t.dataset.id;
     if(a==='add'){if(nCesta()>=MAX_ITENS){toast(`No máximo ${MAX_ITENS} tipos de brinde por pedido`);return;}FORM.cesta[id]=1;$('#cat').innerHTML=catalogoHTML();$('#f-resumo').innerHTML=barraCesta();}
     else if(a==='mais'){const q=(FORM.cesta[id]||0)+int0(t.dataset.d);if(q<=0)delete FORM.cesta[id];else FORM.cesta[id]=Math.min(q,MAX_QTD);$('#cat').innerHTML=catalogoHTML();$('#f-resumo').innerHTML=barraCesta();}
+    else if(a==='abrir-cons'){FORM.consAberta=true;FORM.consRes=null;FORM.consErro='';if(t.dataset.cod){FORM.consCod=t.dataset.cod;FORM.consAberta=true;consultarPedido();}else{FORM.consCod=FORM.consCod||FORM.ok||codsSalvos()[0]||'';renderForm();}window.scrollTo(0,0);}
+    else if(a==='fechar-cons'){FORM.consAberta=false;renderForm();window.scrollTo(0,0);}
     else if(a==='outro'){zerarForm();renderForm();window.scrollTo(0,0);}
     else if(a==='recarregar')carregarPublico();
   });
@@ -552,7 +622,7 @@ function ligarForm(){
     if(t.dataset.sel){FORM[t.dataset.sel]=t.value;renderForm();const f=$('#'+(t.dataset.sel==='setor'?'f-setor-o':'f-dep-o'));if(f)f.focus();}
     else if(t.dataset.qtd){const q=Math.min(MAX_QTD,int0(t.value));if(q<=0)delete FORM.cesta[t.dataset.qtd];else FORM.cesta[t.dataset.qtd]=q;$('#cat').innerHTML=catalogoHTML();$('#f-resumo').innerHTML=barraCesta();}
   });
-  app.addEventListener('submit',e=>{if(MODO==='form'&&e.target.id==='fm'){e.preventDefault();if(!FORM.enviando)enviarPedido();}});
+  app.addEventListener('submit',e=>{if(MODO!=='form')return;if(e.target.id==='fm'){e.preventDefault();if(!FORM.enviando)enviarPedido();}else if(e.target.id==='fc'){e.preventDefault();consultarPedido();}});
 }
 
 /* ======================================================================
@@ -577,7 +647,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharModal();});
 /* ---------- login ---------- */
 function telaLogin(msg=''){
   MODO='login';document.title='Brindes (equipe) | BB Asset';
-  $('#app').innerHTML=`<div class="top"><span class="logo" aria-hidden="true">B</span><h1>Brindes · equipe</h1><span class="sp"></span><a href="${location.pathname}${location.search}">Ir ao formulário</a></div>
+  $('#app').innerHTML=`<div class="top">${marca()}<h1>Brindes · equipe</h1><span class="sp"></span><a href="${location.pathname}${location.search}">Ir ao formulário</a></div>
   <div class="login"><form class="card stack" id="lg" novalidate><h2>Entrar</h2>
     <p class="muted" style="margin:0">Use o mesmo usuário e senha do sistema de projetos.</p>
     ${msg?`<div class="alert bad">${esc(msg)}</div>`:''}
@@ -587,7 +657,7 @@ function telaLogin(msg=''){
 }
 function telaSemAcesso(){
   MODO='login';
-  $('#app').innerHTML=`<div class="top"><span class="logo" aria-hidden="true">B</span><h1>Brindes · equipe</h1><span class="sp"></span><button class="lnk" data-act="sair">Sair</button></div>
+  $('#app').innerHTML=`<div class="top">${marca()}<h1>Brindes · equipe</h1><span class="sp"></span><button class="lnk" data-act="sair">Sair</button></div>
   <div class="login"><div class="card stack"><h2>Sem acesso a brindes</h2><p style="margin:0">O usuário <b>${esc(meuLogin())}</b> ainda não tem acesso a esta área. Peça à gestão para liberar em Configurações > Equipe, no sistema de projetos.</p></div></div>`;
 }
 async function entrar(u,s){
@@ -631,7 +701,7 @@ function renderPainel(manter){
   const n=novosCount();document.title=(n&&ehGestor()?`(${n}) `:'')+'Brindes (equipe) | BB Asset';
   if(!['pedidos','estoque','inventario','mov','rel','cfg'].includes(S.aba)||!ABAS().some(a=>a[0]===S.aba))S.aba='pedidos';
   if(!manter||!$('#conteudo')){
-    $('#app').innerHTML=(EMBED?'':`<div class="top"><span class="logo" aria-hidden="true">B</span><h1>Brindes · equipe</h1><span class="sp"></span>
+    $('#app').innerHTML=(EMBED?'':`<div class="top">${marca()}<h1>Brindes · equipe</h1><span class="sp"></span>
       <span class="who">${esc(meuLogin())} · ${ehGestor()?'gestão':'operação'}</span>${S.papel&&S.papel!=='brindes'?'<a href="index.html">← Voltar à ferramenta</a>':''}<a href="${location.pathname}" target="_blank" rel="noopener">Ver formulário</a><button class="lnk" data-act="sair">Sair</button></div>`)+`
       <div class="wrap"><div id="barra"></div><div id="conteudo"></div></div>`;
   }
