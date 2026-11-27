@@ -1585,7 +1585,7 @@ function cloudDocs(){
   const o={};
   S.projetos.forEach(p=>o['projetos/'+p.id]=p);
   S.orcamento.forEach(x=>o['orcamento/'+x.id]=x);
-  S.equipe.forEach(u=>o['equipe/'+u.id]=Object.assign({nome:u.nome,papel:u.papel,usuario:u.usuario||loginDe(u.id)},u.brindes?{brindes:u.brindes}:{},(u.papel==='analista'||u.papel==='leitura')&&u.acesso?{acesso:u.acesso}:{},u.cargo?{cargo:u.cargo}:{}));
+  S.equipe.forEach(u=>o['equipe/'+u.id]=Object.assign({nome:u.nome,papel:u.papel,usuario:u.usuario||loginDe(u.id)},u.brindes?{brindes:u.brindes}:{},(u.papel==='analista'||u.papel==='leitura')&&u.acesso?{acesso:u.acesso}:{},u.cargo?{cargo:u.cargo}:{},(u.apelidos||[]).length?{apelidos:u.apelidos}:{}));
   (S.radar||[]).forEach(x=>o['radar/'+x.id]=x);
   o['config/geral']=cfgGeral(S.config);
   if(S.config.logo)o['config/logo']={src:S.config.logo};
@@ -1615,7 +1615,7 @@ function stateFromRemote(){
   S.projetos=keys('projetos/').map(k=>normProj(clone(remote[k]),k.slice(9)));
   S.orcamento=keys('orcamento/').map(k=>Object.assign(clone(remote[k]),{id:k.slice(10)}));
   S.radar=keys('radar/').map(k=>Object.assign(clone(remote[k]),{id:k.slice(6)}));
-  S.equipe=keys('equipe/').map(k=>({id:k.slice(7),nome:remote[k].nome||k.slice(7),papel:['admin','gestor','brindes','leitura'].includes(remote[k].papel)?remote[k].papel:'analista',cargo:typeof remote[k].cargo==='string'?remote[k].cargo:'',brindes:['gestor','operador'].includes(remote[k].brindes)?remote[k].brindes:'',usuario:remote[k].usuario||loginDe(k.slice(7)),acesso:acessoLer(remote[k].acesso)})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  S.equipe=keys('equipe/').map(k=>({id:k.slice(7),nome:remote[k].nome||k.slice(7),papel:['admin','gestor','brindes','leitura'].includes(remote[k].papel)?remote[k].papel:'analista',cargo:typeof remote[k].cargo==='string'?remote[k].cargo:'',apelidos:Array.isArray(remote[k].apelidos)?remote[k].apelidos.filter(a=>typeof a==='string'&&loginValido(a)).slice(0,3):[],brindes:['gestor','operador'].includes(remote[k].brindes)?remote[k].brindes:'',usuario:remote[k].usuario||loginDe(k.slice(7)),acesso:acessoLer(remote[k].acesso)})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const rg=remote['config/geral'];
   S.config=Object.assign(configPadrao(),rg?clone(rg):{});
   S.config.versaoDados=rg?(rg.versaoDados||1):2;
@@ -1676,6 +1676,17 @@ const loginEmail=l=>`${l}@${DOMINIO}`;
 const loginDe=email=>String(email||'').endsWith('@'+DOMINIO)?email.slice(0,-DOMINIO.length-1):String(email||'');
 const normLogin=s=>String(s||'').trim().toLowerCase();
 const loginValido=l=>/^[a-z0-9._-]{3,30}$/.test(l);
+/* Apelidos de login (por exemplo, a matrícula): a pessoa entra com o usuário ou com um apelido, e a senha é a mesma.
+   O apelido aponta para o usuário em login_alias/<apelido> (lido sem login, um por vez; só a gestão escreve) */
+async function resolverLogin(l){
+  if(!l||l.includes('@')||!FBX||!FBX.F||!FBX.F.getDoc)return l;
+  try{const sn=await FBX.F.getDoc(FBX.F.doc(FBX.db,'login_alias',l));if(sn.exists()){const u=(sn.data()||{}).usuario;if(typeof u==='string'&&loginValido(u))return u;}}catch(e){}
+  return l;
+}
+async function apelidoExiste(l){
+  if(S.equipe.some(u=>(u.apelidos||[]).includes(l)))return true;
+  try{const sn=await FBX.F.getDoc(FBX.F.doc(FBX.db,'login_alias',l));return sn.exists();}catch(e){return false;}
+}
 const fld=(id,l,type,val='',ac='')=>`<div class="field"><label for="au-${id}">${l}</label><input id="au-${id}" type="${type}" value="${val}" autocomplete="${ac||'off'}" autocapitalize="none" spellcheck="false"></div>`;
 function authScreen(mode,msg){
   AUTH.mode=mode;if(msg!==undefined)AUTH.msg=msg;
@@ -1732,8 +1743,9 @@ async function criarLogin(login,senha){
   finally{try{await FBX.A.signOut(a2);}catch(e){}}
 }
 const AUTH_ACT={
-  'au-login':async()=>{let l=normLogin(val('usuario'));const s=val('senha');AUTH.email=l.includes('@')?l:loginEmail(l);
+  'au-login':async()=>{let l=normLogin(val('usuario'));const s=val('senha');
     if(!l||!s){AUTH.err='Informe usuário e senha.';return authScreen('login');}
+    l=await resolverLogin(l);AUTH.email=l.includes('@')?l:loginEmail(l);
     try{await FBX.A.signInWithEmailAndPassword(FBX.auth,AUTH.email,s);}catch(err){AUTH.err=authMsg(err);authScreen('login');}},
   'au-setup':async()=>{const nm=val('nome').trim(),l=normLogin(val('usuario')),s=val('senha2'),s2=val('senha3');
     if(!nm)AUTH.err='Informe seu nome.';else if(!loginValido(l))AUTH.err='O usuário deve ter de 3 a 30 caracteres: letras minúsculas, números, ponto, hífen ou sublinhado.';
@@ -1763,6 +1775,25 @@ const AUTH_ACT={
     try{const u=FBX.auth.currentUser;await FBX.A.reauthenticateWithCredential(u,FBX.A.EmailAuthProvider.credential(u.email,a));await FBX.A.updatePassword(u,n1);
       UI.modal=null;renderOverlay();toast('Senha alterada');}
     catch(e){t.disabled=false;fail(e&&(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password')?'A senha atual está incorreta.':authMsg(e));}},
+  'ap-add':async t=>{
+    if(!CLOUD||!isGestor())return;const id=t.dataset.id,u=S.equipe.find(x=>x.id===id);if(!u)return;
+    const inp=$(`[data-apin="${id}"]`),a=normLogin(inp?inp.value:'');
+    if(!a){toast('Digite o apelido, por exemplo a matrícula');return;}
+    if(!loginValido(a)){toast('Use de 3 a 30 letras, números, ponto, hífen ou sublinhado, sem espaços');return;}
+    if((u.apelidos||[]).length>=3){toast('Cada pessoa pode ter até 3 apelidos');return;}
+    if(S.equipe.some(x=>(x.usuario||loginDe(x.id))===a)){toast('Esse nome já é o usuário de alguém da equipe');return;}
+    t.disabled=true;
+    try{
+      if(await apelidoExiste(a)){toast('Esse apelido já está em uso');t.disabled=false;return;}
+      const b=FBX.F.writeBatch(FBX.db);b.set(FBX.F.doc(FBX.db,'login_alias',a),{usuario:u.usuario||loginDe(u.id)});await b.commit();
+    }catch(e){t.disabled=false;toast('Não consegui salvar o apelido. Confira se as regras do banco foram publicadas.');return;}
+    u.apelidos=[...(u.apelidos||[]),a];persist();render();toast(`${u.nome} agora também entra com "${a}", com a mesma senha`);},
+  'ap-del':async t=>{
+    if(!CLOUD||!isGestor())return;const id=t.dataset.id,a=t.dataset.ap,u=S.equipe.find(x=>x.id===id);if(!u)return;
+    if(!confirm(`Remover o apelido "${a}"? A pessoa continua entrando com o usuário normal.`))return;
+    try{const b=FBX.F.writeBatch(FBX.db);b.delete(FBX.F.doc(FBX.db,'login_alias',a));await b.commit();}
+    catch(e){toast('Não consegui remover o apelido agora.');return;}
+    u.apelidos=(u.apelidos||[]).filter(x=>x!==a);persist();render();toast('Apelido removido');},
   'eq-senha':t=>{const id=t.dataset.id;UI.modal={type:'resetsenha',id,senha:gerarSenha(),fase:'form',err:''};renderOverlay();},
   'rs-gerar':()=>{const m=UI.modal;m.senha=gerarSenha();renderOverlay();},
   'rs-definir':async t=>{const m=UI.modal,campo=$('#rs-senha');if(campo)m.senha=campo.value.trim();
@@ -2232,16 +2263,18 @@ VIEW_FN.acessos=function(){
     const perfil=`<td>${adm?'<span class="pill pd">Administrador (fixo)</span>':`<select data-eq="${esc(u.id)}" data-eqf="papel" aria-label="Perfil de ${esc(u.nome)}" style="min-width:185px" ${CLOUD&&eu?'disabled title="Ninguém altera o próprio perfil"':''}>${opt('gestor','Acesso irrestrito',u.papel)}${opt('analista','Analista',u.papel)}${opt('leitura','Somente leitura',u.papel)}${CLOUD||u.papel==='brindes'?opt('brindes','Estagiário / externo',u.papel):''}</select>`}</td>`;
     const acc=fixo?`<td colspan="${ACESSO_MODS.length}" class="muted" style="text-align:center">${fixo}</td>`
       :ACESSO_MODS.map(m=>{const nao=u.papel==='leitura'&&m.id==='criar';return `<td style="text-align:center">${nao?'<span class="muted" title="Somente leitura não altera projetos">—</span>':`<input type="checkbox" data-eqa="${esc(u.id)}" data-eqm="${m.id}" aria-label="${esc(u.nome)}: ${m.t}" ${acessoDe(u)[m.id]?'checked':''}>`}</td>`;}).join('');
-    const senha=`<td><button class="btn sm" data-act="eq-senha" data-id="${esc(u.id)}">Nova senha</button></td>`;
-    return `<tr>${nm}${cargo}${perfil}${acc}${CLOUD?senha:''}</tr>`;};
+    const aps=(u.apelidos||[]).map(a=>`<span class="pill" style="margin:0 4px 4px 0;white-space:nowrap">${esc(a)} <button class="link" data-act="ap-del" data-id="${esc(u.id)}" data-ap="${esc(a)}" aria-label="Remover o apelido ${esc(a)}" title="Remover" style="font-size:13px">×</button></span>`).join('');
+    const apel=`<td style="min-width:200px">${aps}${(u.apelidos||[]).length<3?`<div class="row tight" style="flex-wrap:nowrap"><input type="text" data-apin="${esc(u.id)}" placeholder="ex.: matrícula" maxlength="30" aria-label="Novo apelido de login de ${esc(u.nome)}" style="min-width:110px"><button class="btn sm" data-act="ap-add" data-id="${esc(u.id)}">Incluir</button></div>`:''}</td>`;
+    const senha=`<td><button class="btn sm" data-act="eq-senha" data-id="${esc(u.id)}" data-id="${esc(u.id)}">Nova senha</button></td>`;
+    return `<tr>${nm}${cargo}${perfil}${acc}${CLOUD?apel+senha:''}</tr>`;};
   return `<div class="card"><h2>Perfis de acesso</h2>
     <p class="hint" style="margin:-6px 0 12px">O perfil define o que a pessoa faz. O cargo (gerente, coordenador, analista…) é só um texto para você, não muda nenhum acesso.</p>
     <div class="tbl-wrap"><table class="tbl" style="min-width:760px"><tbody>${PERFIS_INFO.map(([k,t,d])=>`<tr><td style="white-space:nowrap;width:1%"><b>${t}</b></td><td>${d}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card mt"><h2>Quem acessa o quê</h2>
     <p class="hint" style="margin:-6px 0 12px">Escolha o perfil de cada pessoa. Para Analista e Somente leitura, ainda dá para marcar quais itens ela abre. A mudança vale na hora e pode ser desfeita quando quiser.</p>
-    <div class="tbl-wrap"><table class="tbl" style="min-width:1000px"><thead><tr><th>Pessoa</th><th>Cargo</th><th>Perfil</th>${ACESSO_MODS.map(m=>`<th style="text-align:center" title="${esc(m.d)}">${ACESSO_CURTO[m.id]}</th>`).join('')}${CLOUD?'<th>Senha</th>':''}</tr></thead>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:1200px"><thead><tr><th>Pessoa</th><th>Cargo</th><th>Perfil</th>${ACESSO_MODS.map(m=>`<th style="text-align:center" title="${esc(m.d)}">${ACESSO_CURTO[m.id]}</th>`).join('')}${CLOUD?'<th title="Outros nomes que também entram na conta, com a mesma senha">Também entra com</th><th>Senha</th>':''}</tr></thead>
     <tbody>${pessoas.map(linha).join('')}</tbody></table></div>
-    <p class="hint" style="margin:10px 0 0">Para incluir ou remover pessoas, use <button class="link" data-act="go" data-v="config" style="font-size:12.5px">Configurações</button>. Ninguém altera o próprio perfil nem remove o próprio acesso.</p></div>`;
+    <p class="hint" style="margin:10px 0 0">Para incluir ou remover pessoas, use <button class="link" data-act="go" data-v="config" style="font-size:12.5px">Configurações</button>. Ninguém altera o próprio perfil nem remove o próprio acesso.${CLOUD?' Em <b>Também entra com</b>, inclua outro nome de entrada (por exemplo, a matrícula): a pessoa entra com o usuário ou com esse nome, sempre com a mesma senha.':''}</p></div>`;
 };
 
 VIEW_FN.config=function(){
@@ -2570,7 +2603,7 @@ function descreverOp(op){
     let det=`${PAPEL[x.papel]||x.papel}, usuário ${x.usuario||loginDe(id)}`;
     if(x.brindes)det+=`, brindes: ${BR_NIV[x.brindes]}`;
     if(x.papel==='analista'&&x.acesso)det+=`, acessos: ${acessoTxt(x.acesso)}`;
-    if(acao==='alterou'){const m=[];if(antes.nome!==obj.nome)m.push(`nome: ${antes.nome} → ${obj.nome}`);if(antes.papel!==obj.papel)m.push(`perfil: ${PAPEL[antes.papel]} → ${PAPEL[obj.papel]}`);if((antes.brindes||'')!==(obj.brindes||''))m.push(`acesso a brindes: ${BR_NIV[antes.brindes||'']} → ${BR_NIV[obj.brindes||'']}`);if(JSON.stringify(antes.acesso||null)!==JSON.stringify(obj.acesso||null))m.push(`acessos: ${acessoTxt(acessoDe(antes))} → ${acessoTxt(acessoDe(obj))}`);if(!m.length)return null;det=m.join('; ');}
+    if(acao==='alterou'){const m=[];if(antes.nome!==obj.nome)m.push(`nome: ${antes.nome} → ${obj.nome}`);if(antes.papel!==obj.papel)m.push(`perfil: ${PAPEL[antes.papel]} → ${PAPEL[obj.papel]}`);if((antes.brindes||'')!==(obj.brindes||''))m.push(`acesso a brindes: ${BR_NIV[antes.brindes||'']} → ${BR_NIV[obj.brindes||'']}`);if(JSON.stringify(antes.apelidos||[])!==JSON.stringify(obj.apelidos||[]))m.push(`apelidos de login: ${(antes.apelidos||[]).join(', ')||'nenhum'} → ${(obj.apelidos||[]).join(', ')||'nenhum'}`);if(JSON.stringify(antes.acesso||null)!==JSON.stringify(obj.acesso||null))m.push(`acessos: ${acessoTxt(acessoDe(antes))} → ${acessoTxt(acessoDe(obj))}`);if(!m.length)return null;det=m.join('; ');}
     return{tipo:'Equipe',acao,alvo:x.nome||id,detalhe:det};
   }
   if(col==='config'){
@@ -3052,7 +3085,8 @@ const ACT={
       if(sn.length<6){toast('A senha inicial precisa ter pelo menos 6 caracteres');$('#eq-senha').focus();return;}
       id=loginEmail(l);if(S.equipe.some(u=>u.id===id)){toast('Este usuário já está na equipe');return;}
       const bt=$('[data-act="eq-add"]');bt.disabled=true;
-      criarLogin(l,sn).then(r=>{
+      apelidoExiste(l).then(ap=>{if(ap){bt.disabled=false;toast('Este nome já é apelido de login de outra pessoa. Escolha outro usuário.');return null;}return criarLogin(l,sn);}).then(r=>{
+        if(r===null)return;
         if(r==='existe'&&!confirm(`O usuário "${l}" já existiu no sistema. Reativar o acesso? A senha continua a antiga; para trocar, use Nova senha.`)){bt.disabled=false;return;}
         S.equipe.push(Object.assign({id,nome:n,papel:papelFim,usuario:l},cargo?{cargo}:{},ac?{acesso:ac}:{}));persist();render();toast(`${n} incluído. Passe o usuário ${l} e a senha inicial para a pessoa.`);
       }).catch(e=>{bt.disabled=false;toast(authMsg(e));});
@@ -3060,6 +3094,7 @@ const ACT={
     S.equipe.push(Object.assign({id,nome:n,papel:papelFim},cargo?{cargo}:{},ac?{acesso:ac}:{}));persist();render();toast('Pessoa adicionada');},
   'eq-del':t=>{const id=t.dataset.id;if((S.equipe.find(u=>u.id===id)||{}).papel==='admin'){toast('O administrador do sistema não pode ser removido');return;}if(CLOUD&&id===S.usuario){toast('Você não pode remover o próprio acesso');return;}if(S.equipe.filter(u=>['gestor','admin'].includes(u.papel)&&u.id!==id).length===0){toast('Mantenha ao menos uma pessoa com perfil de gestão');return;}
     if(!confirm(`Remover ${nome(id)} da equipe? Os projetos continuam, mas sem essa pessoa como responsável.`))return;
+    if(CLOUD){const aps=(S.equipe.find(u=>u.id===id)||{}).apelidos||[];if(aps.length){try{const b=FBX.F.writeBatch(FBX.db);aps.forEach(a=>b.delete(FBX.F.doc(FBX.db,'login_alias',a)));b.commit().catch(()=>{});}catch(e){}}}
     S.equipe=S.equipe.filter(u=>u.id!==id);S.projetos.forEach(p=>p.responsaveis=p.responsaveis.filter(x=>x!==id));if(S.usuario===id)S.usuario=S.equipe.find(u=>['gestor','admin'].includes(u.papel)).id;persist();render();},
   'dem-add':()=>{const v=$('#dem-add').value.trim();if(!v||S.config.demandantes.includes(v))return;S.config.demandantes.push(v);persist();render();},
   'dem-del':t=>{S.config.demandantes.splice(+t.dataset.i,1);persist();render();},

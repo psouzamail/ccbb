@@ -673,6 +673,7 @@ function telaSemAcesso(){
 async function entrar(u,s){
   u=normLogin(u);
   if(!/^[a-z0-9._-]{3,30}$/.test(u)||!s)return telaLogin('Informe o usuário e a senha.');
+  try{const sn=await F.getDoc(F.doc(db,'login_alias',u));if(sn.exists()){const r=(sn.data()||{}).usuario;if(typeof r==='string'&&/^[a-z0-9._-]{3,30}$/.test(r))u=r;}}catch(e){}
   try{await A.signInWithEmailAndPassword(auth,loginEmail(u),s);}
   catch(e){telaLogin(({'auth/invalid-credential':'Usuário ou senha incorretos.','auth/wrong-password':'Senha incorreta.','auth/user-not-found':'Usuário ou senha incorretos.','auth/too-many-requests':'Muitas tentativas seguidas. Aguarde alguns minutos.','auth/network-request-failed':'Sem conexão com o Firebase.'})[e&&e.code]||'Não foi possível entrar. Tente de novo.');}
 }
