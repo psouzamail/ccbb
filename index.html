@@ -12,7 +12,7 @@
   --bg:#F2F4FA;--surface:#FFFFFF;--surface-2:#EAEEF9;--ink:#141A3C;--ink-2:#454C73;--muted:#6B7296;--line:#D9DEEE;
   --azul:#465EFF;--azul-ink:#2F43D9;--azul-soft:#E3E7FF;--amarelo:#FCFC30;--navy:#141A3C;--navy-2:#232B5E;
   --ok:#13805F;--ok-soft:#DDF3EC;--warn:#8A6100;--warn-soft:#FFF1BF;--bad:#B8322A;--bad-soft:#FBE3E1;
-  --n-promo:#E3BD00;--n-direto:#465EFF;--n-cultura:#98A4FF;--n-esporte:#1597B5;--n-mob:#141A3C;--n-pub:#7A8599;
+  --n-promo:#E3BD00;--n-direto:#465EFF;--n-cultura:#98A4FF;--n-esporte:#1597B5;--n-mob:#141A3C;
   --r:14px;--shadow:0 1px 2px rgba(20,26,60,.05),0 12px 28px -18px rgba(20,26,60,.3);
   color-scheme:light;
 }
@@ -21,7 +21,7 @@
     --bg:#0D1130;--surface:#151A3E;--surface-2:#1D2352;--ink:#EDEFFA;--ink-2:#BCC1DE;--muted:#8D93B8;--line:#2A3166;
     --azul:#6F82FF;--azul-ink:#A3AFFF;--azul-soft:#232B66;--navy:#080B22;--navy-2:#1A2050;
     --ok:#4CC9A0;--ok-soft:#123A33;--warn:#F2C64B;--warn-soft:#3A3114;--bad:#FF8A80;--bad-soft:#3F1B1E;
-    --n-direto:#6F82FF;--n-mob:#CBD1F2;--n-pub:#A3ADC2;
+    --n-direto:#6F82FF;--n-mob:#CBD1F2;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 28px -18px rgba(0,0,0,.7);
     color-scheme:dark;
   }
@@ -714,8 +714,7 @@ const NAT=[
   {id:'direto',nome:'Patrocínio direto',curto:'Patrocínio direto',grupo:'Patrocínio',cor:'var(--n-direto)',tx:'#fff'},
   {id:'inc_cultura',nome:'Patrocínio incentivado: cultura',curto:'Incentivado cultura',grupo:'Patrocínio',cor:'var(--n-cultura)',tx:'#141A3C'},
   {id:'inc_esporte',nome:'Patrocínio incentivado: esporte',curto:'Incentivado esporte',grupo:'Patrocínio',cor:'var(--n-esporte)',tx:'#fff'},
-  {id:'mobilizacao',nome:'Mobilização',curto:'Mobilização',grupo:'Mobilização',cor:'var(--n-mob)',tx:'var(--surface)'},
-  {id:'publicidade',nome:'Publicidade',curto:'Publicidade',grupo:'Publicidade',cor:'var(--n-pub)',tx:'#fff'}
+  {id:'mobilizacao',nome:'Mobilização',curto:'Mobilização',grupo:'Mobilização',cor:'var(--n-mob)',tx:'var(--surface)'}
 ];
 const NATMAP=Object.fromEntries(NAT.map(x=>[x.id,x]));
 const ETAPAS=['Em execução','Concluído','Cancelado'];
@@ -727,8 +726,7 @@ const CORES=['#465EFF','#1597B5','#7C8AFF','#2F43D9','#0E7490','#5B6BD6'];
 function natOptions(sel){
   return `<optgroup label="Ações promocionais">${opt('promo','Ação promocional',sel)}</optgroup>
   <optgroup label="Patrocínio">${opt('direto','Patrocínio direto',sel)}${opt('inc_cultura','Patrocínio incentivado: cultura',sel)}${opt('inc_esporte','Patrocínio incentivado: esporte',sel)}</optgroup>
-  <optgroup label="Mobilização">${opt('mobilizacao','Mobilização',sel)}</optgroup>
-  <optgroup label="Publicidade">${opt('publicidade','Publicidade',sel)}</optgroup>`;}
+  <optgroup label="Mobilização">${opt('mobilizacao','Mobilização',sel)}</optgroup>`;}
 
 /* ---------- armazenamento ---------- */
 const KEY='bbasset-fluxo-projetos-v1';
@@ -875,23 +873,20 @@ const valorAnosTxt=p=>anosDoProj(p).map(a=>`${a}: ${brl(valorAno(p,a))}`).join('
    Lançamentos antigos, sem o campo "item", contam no 520. */
 const ITENS=[
   {id:'520',cod:'75.858.520',nome:'Ação promocional e patrocínio',nats:['promo','direto','inc_cultura','inc_esporte']},
-  {id:'550',cod:'75.826.550',nome:'Mobilização',nats:['mobilizacao']},
-  {id:'pub',cod:'sem código',nome:'Publicidade',nats:['publicidade']}];
-const itemDe=o=>o.item==='550'?'550':o.item==='pub'?'pub':'520';
+  {id:'550',cod:'75.826.550',nome:'Mobilização',nats:['mobilizacao']}];
+const itemDe=o=>o.item==='550'?'550':'520';
 /* Verbas do Resumo do orçamento. Cada lançamento do orçamento pode dizer a que verba pertence; o item vem da verba.
-   RePac é um incremento (aumento) das verbas de Promoção e Mobilização, mostrado em linhas à parte. */
+   O reforço de verba (RePac e semelhantes) é só um lançamento do tipo Aumento na verba que ele reforça. */
 const VERBAS=[
   {id:'direto',nome:'Patrocínio Direto',item:'520',nats:['direto']},
   {id:'promo',nome:'Promoção',item:'520',nats:['promo']},
   {id:'mobil',nome:'Mobilização',item:'550',nats:['mobilizacao']},
-  {id:'incentivo',nome:'Patrocínio Lei Incentivo Fiscal',item:'520',nats:['inc_cultura','inc_esporte']},
-  {id:'pub',nome:'Publicidade',item:'pub',nats:['publicidade']}];
+  {id:'incentivo',nome:'Patrocínio Lei Incentivo Fiscal',item:'520',nats:['inc_cultura','inc_esporte']}];
 const VERBAMAP=Object.fromEntries(VERBAS.map(v=>[v.id,v]));
 const verbaDeNat=n=>(VERBAS.find(v=>v.nats.includes(n))||{}).id||'';
-const podeRepac=v=>v==='promo'||v==='mobil';
-const verbaTxt=o=>{const v=verbaDe(o);return v?VERBAMAP[v].nome+(o.repac&&podeRepac(v)?' RePac':''):'Verba não definida';};
+const verbaTxt=o=>{const v=verbaDe(o);return v?VERBAMAP[v].nome:'Verba não definida';};
 /* verba de um lançamento: a que foi escolhida; nos antigos, só dá para saber a de Mobilização (item 550) */
-const verbaDe=o=>VERBAMAP[o.verba]?o.verba:(itemDe(o)==='550'?'mobil':itemDe(o)==='pub'?'pub':'');
+const verbaDe=o=>VERBAMAP[o.verba]?o.verba:(itemDe(o)==='550'?'mobil':'');
 const orcItem=(ano,id)=>can('orcamento')?S.orcamento.filter(o=>o.ano===ano&&itemDe(o)===id).reduce((a,o)=>a+(o.tipo==='reducao'?-o.valor:o.valor),0):0;
 const compItem=(list,id)=>{const pn=porNat(list);return ITENS.find(i=>i.id===id).nats.reduce((a,n)=>a+(pn[n]||0),0);};
 /* Quadro por item orçamentário: total dos itens, cada item separado e, dentro dele, as naturezas da verba */
@@ -986,7 +981,7 @@ function pdMeter(ym,extra=0,excl=null){
 /* ---------- estado de interface ---------- */
 const UI={view:'painel',f:{q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',mes:'',meus:false},drawer:null,modal:null,form:null,formErr:null,demNew:false,
   exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},pn:{meus:false,etapa:''},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,proj:{modo:'abas',aba:'geral',fmt:'mes'},calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
-  rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},relTab:'geral',resumoSel:'hoje',sis:'notas'};
+  rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},relTab:'geral',resumoSel:'',resumoOrig:'',sis:'notas'};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- estrutura ---------- */
@@ -1308,7 +1303,7 @@ function drawerHTML(p){
   <section class="dr-sec"><h3><span>Orçamento do projeto</span><span class="num">${brl2(tot)}</span></h3>
     <div class="bar thin">${NAT.map(x=>pn[x.id]?`<span style="width:${pn[x.id]/(tot||1)*100}%;background:${x.cor}"></span>`:'').join('')}</div>
     <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Natureza</th><th>Localidade</th><th>Período</th><th>Origem</th><th class="r">Valor</th><th class="r">Pago</th></tr></thead><tbody>
-    ${p.rubricas.map(r=>`<tr><td><span class="nat"><i class="dot" style="background:${NATMAP[r.natureza].cor}"></i>${NATMAP[r.natureza].nome}</span>${r.pd?'<div style="margin-top:4px">'+PDPILL()+'</div>':''}${r.repac?'<div style="margin-top:4px">'+pill('neutral','RePac')+'</div>':''}</td><td>${r.uf||'Todas'}</td><td>${r.periodo?fmes(r.periodo):'—'}</td><td>${esc(r.obs)||'—'}</td><td class="r num" style="font-weight:700">${brl2(r.valor)}</td><td class="r num">${r.pago?brl2(r.pago):'—'}</td></tr>`).join('')}
+    ${p.rubricas.map(r=>`<tr><td><span class="nat"><i class="dot" style="background:${NATMAP[r.natureza].cor}"></i>${NATMAP[r.natureza].nome}</span>${r.pd?'<div style="margin-top:4px">'+PDPILL()+'</div>':''}</td><td>${r.uf||'Todas'}</td><td>${r.periodo?fmes(r.periodo):'—'}</td><td>${esc(r.obs)||'—'}</td><td class="r num" style="font-weight:700">${brl2(r.valor)}</td><td class="r num">${r.pago?brl2(r.pago):'—'}</td></tr>`).join('')}
     </tbody></table></div></section>
   <section class="dr-sec"><h3>Andamento</h3>
     <div class="row tight" style="margin-bottom:12px"><label class="lbl" for="et-${p.id}" style="margin:0">Etapa</label><select id="et-${p.id}" data-etapa="${p.id}" ${pode?'':'disabled'} style="max-width:200px">${ETAPAS.map(e=>opt(e,e,p.etapa)).join('')}</select></div>
@@ -1383,7 +1378,7 @@ function renderOverlay(){
 
 /* ---------- cadastro ---------- */
 function newDraft(){return{id:null,nome:'',ano:S.anoAtivo,etapa:'Em execução',descricao:'',localidades:[''],responsaveis:isAdmin()?[]:[S.usuario],demandante:S.config.demandantes[0]||'',
-  datas:{assinatura:'',inicio:'',fim:''},rubricas:[{id:uid(),natureza:'promo',uf:'',valor:0,obs:'',periodo:'',pd:false,pago:0,repac:false}],notaResumo:'',progresso:0,pendencias:[],indicadores:null,historico:[]};}
+  datas:{assinatura:'',inicio:'',fim:''},rubricas:[{id:uid(),natureza:'promo',uf:'',valor:0,obs:'',periodo:'',pd:false,pago:0}],notaResumo:'',progresso:0,pendencias:[],indicadores:null,historico:[]};}
 function comprometidoCom(d,ano){ano=ano||+d.ano;return S.projetos.filter(p=>noAno(p,ano)&&ativo(p)&&p.id!==d.id).reduce((a,p)=>a+valorAno(p,ano),0)+(ativo(d)?valorAno(d,ano):0);}
 function rubSum(d){
   const tot=valor(d),pn={},pu={};
@@ -1451,7 +1446,6 @@ VIEW_FN.novo=function(){
     <label class="pdck" title="Marque se esta rubrica for de Pequenas Despesas"><input type="checkbox" data-rub="${i}" data-rf="pd" ${r.pd?'checked':''}><span>Pequenas Despesas</span></label>
     <button class="icon-btn" data-act="rub-del" data-i="${i}" ${d.rubricas.length<2?'disabled':''} aria-label="Remover rubrica">×</button>
     <div class="rub-extra"><label>Valor pago <input type="text" inputmode="decimal" class="money num" data-rub="${i}" data-rf="pago" value="${r.pago?fmtInput(r.pago):''}" placeholder="R$ 0,00" aria-label="Valor já pago desta rubrica"></label>
-      ${podeRepac(verbaDeNat(r.natureza))?`<label title="Marque se esta rubrica é paga com recurso RePac (incremento do orçamento original)"><input type="checkbox" data-rub="${i}" data-rf="repac" ${r.repac?'checked':''}> Recurso RePac</label>`:''}
       <span class="hint" style="margin:0">O valor pago alimenta a coluna Realizado do Resumo do orçamento.</span></div>
     <div class="rub-alert${al.bad?' bad':''}" role="status">${al.html}</div></div>`;}).join('');
   const dems=[...new Set([...S.config.demandantes,d.demandante].filter(Boolean))];
@@ -1506,7 +1500,7 @@ function salvarForm(){
   d.localidades=d.localidades.filter(Boolean);
   d.rubricas=d.rubricas.filter(r=>+r.valor>0);
   d.rubricas.forEach(r=>{if(r.uf&&!d.localidades.includes(r.uf))r.uf='';});
-  d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;r.pago=Math.max(0,+r.pago||0);r.repac=!!r.repac&&podeRepac(verbaDeNat(r.natureza));});
+  d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;r.pago=Math.max(0,+r.pago||0);});
   d.notaResumo=String(d.notaResumo||'').trim().slice(0,120);
   d.ano=+d.ano;
   const novo=!d.id;
@@ -1633,7 +1627,7 @@ function stable(v){
   if(v&&typeof v==='object')return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}';
   return JSON.stringify(v===undefined?null:v);
 }
-const cfgGeral=c=>Object.assign({limitePD:c.limitePD,demandantes:c.demandantes,pendPadrao:c.pendPadrao,versaoDados:c.versaoDados||1},c.limiteEleitoral>0?{limiteEleitoral:c.limiteEleitoral}:{},c.resumos&&Object.keys(c.resumos).length?{resumos:c.resumos}:{});
+const cfgGeral=c=>Object.assign({limitePD:c.limitePD,demandantes:c.demandantes,pendPadrao:c.pendPadrao,versaoDados:c.versaoDados||1});
 function cloudDocs(){
   const o={};
   S.projetos.forEach(p=>o['projetos/'+p.id]=p);
@@ -2281,12 +2275,11 @@ VIEW_FN.orcamento=function(){
   <div class="grid g2">
     <div class="card span2"><h2>Lançamentos de ${ano}</h2>
       ${ent.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Verba</th><th>Tipo</th><th>Justificativa</th><th class="r">Valor</th><th class="r">Acumulado no item</th>${g?'<th></th>':''}</tr></thead><tbody>
-      ${ent.map(o=>{const it=itemDe(o);accI[it]=(accI[it]||0)+(o.tipo==='reducao'?-o.valor:o.valor);const acc=accI[it];return `<tr><td class="num">${fd(o.data)}</td><td>${g?`<select data-orcverba="${o.id}" style="width:auto;min-width:210px" aria-label="Verba do lançamento"><option value="">Definir verba…</option>${VERBAS.map(x=>opt(x.id,x.nome,verbaDe(o))).join('')}</select>${podeRepac(verbaDe(o))?` <label style="display:inline-flex;gap:5px;align-items:center;font-size:12.5px;font-weight:600;margin:0 0 0 6px"><input type="checkbox" data-orcrepac="${o.id}" ${o.repac?'checked':''}> RePac</label>`:''}`:esc(verbaTxt(o))}</td><td>${pill(o.tipo==='reducao'?'bad':o.tipo==='aumento'?'ok':'neutral',TIPO[o.tipo])}</td><td>${esc(o.obs)||'—'}</td><td class="r num" style="font-weight:700">${o.tipo==='reducao'?'−':''}${brl(o.valor)}</td><td class="r num">${brl(acc)}</td>${g?`<td class="r" style="white-space:nowrap"><button class="link" style="font-size:12.5px;margin-right:6px" data-act="orc-dividir" data-id="${o.id}" title="Passa uma parte do valor para outra verba">Dividir</button><button class="icon-btn" data-act="orc-del" data-id="${o.id}" aria-label="Excluir lançamento">×</button></td>`:''}</tr>`;}).join('')}
+      ${ent.map(o=>{const it=itemDe(o);accI[it]=(accI[it]||0)+(o.tipo==='reducao'?-o.valor:o.valor);const acc=accI[it];return `<tr><td class="num">${fd(o.data)}</td><td>${g?`<select data-orcverba="${o.id}" style="width:auto;min-width:210px" aria-label="Verba do lançamento"><option value="">Definir verba…</option>${VERBAS.map(x=>opt(x.id,x.nome,verbaDe(o))).join('')}</select>`:esc(verbaTxt(o))}</td><td>${pill(o.tipo==='reducao'?'bad':o.tipo==='aumento'?'ok':'neutral',TIPO[o.tipo])}</td><td>${esc(o.obs)||'—'}</td><td class="r num" style="font-weight:700">${o.tipo==='reducao'?'−':''}${brl(o.valor)}</td><td class="r num">${brl(acc)}</td>${g?`<td class="r" style="white-space:nowrap"><button class="link" style="font-size:12.5px;margin-right:6px" data-act="orc-dividir" data-id="${o.id}" title="Passa uma parte do valor para outra verba">Dividir</button><button class="icon-btn" data-act="orc-del" data-id="${o.id}" aria-label="Excluir lançamento">×</button></td>`:''}</tr>`;}).join('')}
       </tbody></table></div>`:`<div class="empty"><b>Nenhum lançamento para ${ano}.</b>${g?'Comece pelo orçamento inicial do ano.':'A gestão ainda não lançou o orçamento deste ano.'}</div>`}</div>
     ${g?`<div class="card"><h2>Novo lançamento</h2><div class="grid g2" id="orc-form">
       <div class="field"><label for="o-ano">Ano</label><input id="o-ano" type="number" value="${ano}" min="2020" max="2100"></div>
-      <div class="field span2"><label for="o-verba">Verba</label><select id="o-verba">${VERBAS.map(x=>opt(x.id,x.nome,'promo')).join('')}</select><span class="hint">O item orçamentário vem da verba. Promoção e Mobilização aceitam a marca RePac.</span></div>
-      <div class="field"><label for="o-repac">Incremento RePac</label><select id="o-repac">${opt('0','Não','0')}${opt('1','Sim, é RePac','0')}</select><span class="hint">Só vale para Promoção e Mobilização.</span></div>
+      <div class="field span2"><label for="o-verba">Verba</label><select id="o-verba">${VERBAS.map(x=>opt(x.id,x.nome,'promo')).join('')}</select><span class="hint">O item orçamentário vem da verba. Um reforço de verba (RePac, por exemplo) é um lançamento do tipo Aumento na verba que ele reforça.</span></div>
       <div class="field"><label for="o-tipo">Tipo</label><select id="o-tipo">${opt('inicial','Orçamento inicial','inicial')}${opt('aumento','Aumento','')}${opt('reducao','Redução','')}</select></div>
       <div class="field"><label for="o-data">Data</label><input id="o-data" type="date" value="${today()}"></div>
       <div class="field"><label for="o-valor">Valor</label><input id="o-valor" type="text" inputmode="decimal" class="money num" placeholder="R$ 0,00"></div>
@@ -2299,99 +2292,86 @@ VIEW_FN.orcamento=function(){
 
 /* ============================================================
    RESUMO DO ORÇAMENTO: o quadro da apresentação mensal da gerência
-   (verbas, alocado, realizado e saldo), na mesma disposição dos PDFs
+   (verbas, alocado, realizado e saldo), na mesma disposição dos PDFs.
+   Qualquer mês do ano pode ser tirado a qualquer hora: a posição é calculada
+   com os lançamentos do Orçamento (pela data) e as rubricas dos projetos (pelo mês).
    ============================================================ */
-const LIM_ELEITORAL=36000000;
-const limiteEleitoral=()=>+S.config.limiteEleitoral>0?+S.config.limiteEleitoral:LIM_ELEITORAL;
 const SEC_RESUMO=[
-  {id:'direto',tit:'Patrocínio Direto',verba:'direto',repac:false},
-  {id:'promo',tit:'Promoção',verba:'promo',repac:false},
-  {id:'mobil',tit:'Mobilização',verba:'mobil',repac:false},
-  {id:'promoR',tit:'Promoção RePac',verba:'promo',repac:true},
-  {id:'mobilR',tit:'Mobilização RePac',verba:'mobil',repac:true},
-  {id:'incentivo',tit:'Patrocínio Lei Incentivo Fiscal',verba:'incentivo',repac:false},
-  {id:'pub',tit:'Publicidade',verba:'pub',repac:false}];
-function resumoDados(ano){
-  const sinal=o=>o.tipo==='reducao'?-o.valor:o.valor,lanc=S.orcamento.filter(o=>o.ano===ano);
-  const orcV=(verba,repac)=>lanc.filter(o=>verbaDe(o)===verba&&(!!o.repac&&podeRepac(verba))===repac).reduce((a,o)=>a+sinal(o),0);
+  {id:'direto',tit:'Patrocínio Direto',verba:'direto'},
+  {id:'promo',tit:'Promoção',verba:'promo'},
+  {id:'mobil',tit:'Mobilização',verba:'mobil'},
+  {id:'incentivo',tit:'Patrocínio Lei Incentivo Fiscal',verba:'incentivo'}];
+/* a origem é a área demandante do projeto: Marketing vira MKT, as outras ficam em maiúsculas (COMERCIAL, COLIGADA...) */
+const origemCurta=d=>{const v=String(d||'').trim();return !v?'SEM ORIGEM':v==='Marketing'?'MKT':v.toUpperCase();};
+const mesesAno=ano=>Array.from({length:12},(_,i)=>`${ano}-${String(i+1).padStart(2,'0')}`);
+/* meses "fechados" do ano para o extrato: até o mês atual no ano corrente, todos nos outros */
+const mesesResumo=ano=>mesesAno(ano).slice(0,ano===+today().slice(0,4)?+today().slice(5,7):12);
+function resumoSelAtual(ano){const s=UI.resumoSel;if(s==='ano'||(s&&String(s).startsWith(ano+'-')))return s;const ms=mesesResumo(ano);return ms[ms.length-1];}
+function resumoDados(ano,mes,origem){
+  const sinal=o=>o.tipo==='reducao'?-o.valor:o.valor;
+  const lanc=S.orcamento.filter(o=>o.ano===ano&&(!mes||String(o.data||'').slice(0,7)<=mes));
+  const orcV=verba=>lanc.filter(o=>verbaDe(o)===verba).reduce((a,o)=>a+sinal(o),0);
   const semVerba=lanc.filter(o=>!verbaDe(o)).reduce((a,o)=>a+sinal(o),0);
   const projs=projAno().filter(ativo);
-  const secoes=SEC_RESUMO.map(sd=>{
+  const montar=filtro=>SEC_RESUMO.map(sd=>{
     const linhas=[];
     projs.forEach(p=>{
-      const rs=p.rubricas.filter(r=>verbaDeNat(r.natureza)===sd.verba&&(!!r.repac&&podeRepac(sd.verba))===sd.repac);
+      if(filtro&&(p.demandante||'')!==filtro)return;
+      const rs=p.rubricas.filter(r=>verbaDeNat(r.natureza)===sd.verba&&(!mes||mesRub(p,r)<=mes));
       if(!rs.length)return;
-      linhas.push({nome:p.nome,nota:p.notaResumo||'',aloc:rs.reduce((a,r)=>a+(+r.valor||0),0),real:rs.reduce((a,r)=>a+(+r.pago||0),0)});
+      linhas.push({nome:p.nome,origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:rs.reduce((a,r)=>a+(+r.valor||0),0),real:rs.reduce((a,r)=>a+(+r.pago||0),0)});
     });
-    linhas.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
+    linhas.sort((a,b)=>a.origem.localeCompare(b.origem,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
     return Object.assign({},sd,{linhas,aloc:linhas.reduce((a,l)=>a+l.aloc,0),real:linhas.reduce((a,l)=>a+l.real,0)});
   });
-  const sec=id=>secoes.find(x=>x.id===id);
-  const verbas=[['Patrocínio Direto*','direto',false,'direto'],['Promoção','promo',false,'promo'],['Mobilização','mobil',false,'mobil'],['Promoção RePac','promo',true,'promoR'],['Mobilização RePac','mobil',true,'mobilR']]
-    .map(([nome,v,rp,sid])=>{const aloc=orcV(v,rp),real=sec(sid).real;return{nome,repac:rp,aloc,real,saldo:aloc-real};});
-  if(Math.abs(semVerba)>0.004)verbas.push({nome:'Orçamento sem verba definida',repac:false,aloc:semVerba,real:0,saldo:semVerba,aviso:true});
-  const lei=[['Patrocínio Lei Incentivo Fiscal*','incentivo','incentivo'],['Publicidade*','pub','pub']].map(([nome,v,sid])=>{const aloc=orcV(v,false),real=sec(sid).real;return{nome,aloc,real,saldo:aloc-real};});
-  return{ano,verbas,saldoTotal:verbas.reduce((a,x)=>a+x.saldo,0),lei,secoes:secoes.filter(x=>x.linhas.length),limite:limiteEleitoral()};
-}
-/* ---------- guardar a posição de cada mês ---------- */
-const resumoMesAtual=()=>today().slice(0,7);
-const resumosGuardados=()=>S.config.resumos||{};
-function resumoGuardar(avisar){
-  if(!isGestor())return false;
-  const ym=resumoMesAtual(),ano=+ym.slice(0,4);
-  const r=Object.assign({},resumosGuardados());
-  r[ym]={salvoEm:new Date().toISOString(),dados:resumoDados(ano)};
-  Object.keys(r).sort().slice(0,Math.max(0,Object.keys(r).length-36)).forEach(k=>delete r[k]);
-  S.config.resumos=r;persist();
-  if(avisar)toast('Posição de '+fmes(ym)+' guardada');
-  return true;
+  const todas=montar(''),sec=id=>todas.find(x=>x.id===id);
+  const verbas=[['Patrocínio Direto','direto'],['Promoção','promo'],['Mobilização','mobil']]
+    .map(([nome,v])=>{const aloc=orcV(v),real=sec(v).real;return{nome,aloc,real,saldo:aloc-real};});
+  if(Math.abs(semVerba)>0.004)verbas.push({nome:'Orçamento sem verba definida',aloc:semVerba,real:0,saldo:semVerba,aviso:true});
+  const lei=[['Patrocínio Lei Incentivo Fiscal','incentivo']].map(([nome,v])=>{const aloc=orcV(v),real=sec(v).real;return{nome,aloc,real,saldo:aloc-real};});
+  const secoes=(origem?montar(origem):todas).filter(x=>x.linhas.length);
+  return{ano,mes:mes||'',origem:origem||'',rot:mes?`Posição até ${capital(fmes(mes))}`:`Ano de ${ano} completo`,verbas,saldoTotal:verbas.reduce((a,x)=>a+x.saldo,0),lei,secoes};
 }
 /* ---------- tela ---------- */
 const rsN=v=>Math.abs(v)<0.005?'-':Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const rsM=(v,vermelho)=>{const neg=v<-0.004;return `<td class="rs-c">R$</td><td class="rs-n${neg&&vermelho?' neg':''}">${neg?'-':''}${rsN(v)}</td>`;};
+const rsNome=l=>`${l.origem} - ${l.nome}`;
 function resumoSlideHTML(d){
-  const BAN=`<svg class="rs-ban" viewBox="0 0 540 48" width="540" height="48" aria-hidden="true"><rect x="31" y="0" width="509" height="8" fill="#FCFC30"/><path d="M0 48 L42 8 H540 V48 Z" fill="#1B1B23"/><path d="M112 0 H280 V4 Q280 10 274 10 H118 Q112 10 112 4 Z" fill="#1B1B23"/><text x="58" y="36" font-family="Poppins,'Segoe UI',Arial,sans-serif" font-weight="700" font-size="21" fill="#FCFC30" textLength="201" lengthAdjust="spacingAndGlyphs">Gerência Marketing</text></svg>`;
-  const v=d.verbas;
-  const linhasV=v.map(x=>`<tr><th class="rs-h${x.repac?' rp':''}${x.aviso?' av':''}">${esc(x.nome)}</th>${rsM(x.aloc)}${rsM(x.real)}${rsM(x.saldo,true)}</tr>`).join('');
-  const t1=`<table class="rs-v"><colgroup><col style="width:191px"><col style="width:22px"><col style="width:91px"><col style="width:22px"><col style="width:75px"><col style="width:22px"><col style="width:87px"></colgroup>
+  const BAN=`<svg class="rs-ban" viewBox="0 0 540 48" width="540" height="48" aria-hidden="true"><rect x="31" y="0" width="509" height="8" fill="#FCFC30"/><path d="M0 48 L42 8 H540 V48 Z" fill="#1B1B23"/><path d="M112 0 H280 V4 Q280 10 274 10 H118 Q112 10 112 4 Z" fill="#1B1B23"/><text x="58" y="36" font-family="Poppins,'Segoe UI',Arial,sans-serif" font-weight="700" font-size="21" fill="#FCFC30" textLength="201" lengthAdjust="spacingAndGlyphs">Gerência Marketing</text><text x="530" y="32" text-anchor="end" font-family="Calibri,Carlito,'Segoe UI',Arial,sans-serif" font-size="10" fill="#fff">${esc(d.rot)}</text></svg>`;
+  const linhasV=d.verbas.map(x=>`<tr><th class="rs-h${x.aviso?' av':''}">${esc(x.nome)}</th>${rsM(x.aloc)}${rsM(x.real)}${rsM(x.saldo,true)}</tr>`).join('');
+  const t1=d.origem?`<div class="rs-fn" style="font-weight:700;font-size:10px;margin-bottom:8px">Origem: ${esc(origemCurta(d.origem))}</div>`:`<table class="rs-v"><colgroup><col style="width:191px"><col style="width:22px"><col style="width:91px"><col style="width:22px"><col style="width:75px"><col style="width:22px"><col style="width:87px"></colgroup>
     <tr class="hd"><th>Verba</th><th colspan="2">Alocado</th><th colspan="2">Realizado</th><th colspan="2">Saldo</th></tr>${linhasV}
     <tr class="tt"><td colspan="3" class="vazio"></td><td colspan="2" class="rs-tl">Total</td><td class="rs-c azul">R$</td><td class="rs-n azul${d.saldoTotal<-0.004?' neg':''}">${d.saldoTotal<-0.004?'-':''}${rsN(d.saldoTotal)}</td></tr>
     <tr class="hd"><td class="vazio"></td><th colspan="2">Orçado</th><th colspan="2">Realizado</th><th colspan="2">Saldo</th></tr>
-    ${d.lei.map(x=>`<tr><th class="rs-h">${esc(x.nome)}</th>${rsM(x.aloc)}${rsM(x.real)}${rsM(x.saldo,true)}</tr>`).join('')}</table>
-    <div class="rs-fn">*Lei Eleitoral - a soma de Patrocínio Direto, Patrocínio Lei Incentivo e Publicidade não pode ultrapassar R$ ${(d.limite).toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>`;
+    ${d.lei.map(x=>`<tr><th class="rs-h">${esc(x.nome)}</th>${rsM(x.aloc)}${rsM(x.real)}${rsM(x.saldo,true)}</tr>`).join('')}</table>`;
   const sec=d.secoes.map(s=>`<table class="rs-s"><colgroup><col style="width:322px"><col style="width:16px"><col style="width:75px"><col style="width:16px"><col style="width:75px"></colgroup>
     <tr class="sh"><td>${esc(s.tit)}</td><td colspan="2">Alocado</td><td colspan="2">Realizado</td></tr>
-    ${s.linhas.map(l=>`<tr><td class="nm">${esc(l.nome)}${l.nota?` <small>${esc(l.nota)}</small>`:''}</td>${rsM(l.aloc)}${rsM(l.real)}</tr>`).join('')}
+    ${s.linhas.map(l=>`<tr><td class="nm">${esc(rsNome(l))}${l.nota?` <small>${esc(l.nota)}</small>`:''}</td>${rsM(l.aloc)}${rsM(l.real)}</tr>`).join('')}
     <tr class="st"><td>Total</td>${rsM(s.aloc)}${rsM(s.real)}</tr></table>`).join('');
   return `<div class="rs-slide">${BAN}<div class="rs-body">${t1}${sec}</div></div>`;
 }
-const MESES_RS=ym=>fmes(ym);
 function resumoView(){
-  const ano=S.anoAtivo,gest=isGestor();
-  const gu=resumosGuardados(),ymAt=resumoMesAtual();
-  const guardadosAno=Object.keys(gu).filter(k=>k.startsWith(ano+'-')).sort().reverse();
-  let sel=UI.resumoSel||'hoje';if(sel!=='hoje'&&!gu[sel])sel='hoje';
-  const vivo=sel==='hoje',snap=vivo?null:gu[sel],d=vivo?resumoDados(ano):snap.dados;
-  /* guarda sozinho a posição do mês quando a gestão abre a tela (no máximo uma vez por dia) */
-  if(vivo&&gest&&ano===+ymAt.slice(0,4)&&UI._resumoAuto!==today()){
-    const ja=gu[ymAt];if(!ja||String(ja.salvoEm).slice(0,10)<today()){UI._resumoAuto=today();setTimeout(()=>{if(resumoGuardar(false))renderView();},300);}
-    else UI._resumoAuto=today();
-  }
-  const rotulo=vivo?`Posição de hoje, ${fd(today())}`:`Posição de ${fmes(sel)}, guardada em ${fd(String(snap.salvoEm).slice(0,10))}`;
-  const opts=`<option value="hoje"${vivo?' selected':''}>Hoje (ao vivo)</option>${guardadosAno.map(k=>`<option value="${k}"${sel===k?' selected':''}>${capital(fmes(k))}${k===ymAt?' (guardado)':''}</option>`).join('')}`;
+  const ano=S.anoAtivo,sel=resumoSelAtual(ano),orig=UI.resumoOrig||'';
+  const d=resumoDados(ano,sel==='ano'?'':sel,orig);
+  const dems=[...new Set([...S.config.demandantes,...S.projetos.filter(p=>noAno(p,ano)).map(p=>p.demandante)].filter(Boolean))];
+  const optsM=mesesAno(ano).map(k=>`<option value="${k}"${sel===k?' selected':''}>${capital(fmes(k))}</option>`).join('')+`<option value="ano"${sel==='ano'?' selected':''}>Ano todo (tudo o que está lançado)</option>`;
+  const optsO=`<option value="">Todas</option>`+dems.map(x=>`<option value="${esc(x)}"${orig===x?' selected':''}>${esc(x)}</option>`).join('');
   return `<div class="filters"><div class="seg" role="group" aria-label="Tela de relatórios"><button data-act="rel-tab" data-t="geral">Relatório geral</button><button class="on" aria-pressed="true" data-act="rel-tab" data-t="resumo">Resumo do orçamento</button></div></div>
   <div class="card" style="padding:14px 16px"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
-    <div><b>Resumo do orçamento ${ano}</b><div class="muted" style="font-size:13px">${rotulo}. O mesmo quadro da apresentação mensal.</div></div>
+    <div><b>Resumo do orçamento ${ano}</b><div class="muted" style="font-size:13px">${esc(d.rot)}${orig?`, origem ${esc(orig)}`:''}. O mesmo quadro da apresentação mensal, de qualquer mês do ano.</div></div>
     <span style="margin-left:auto" class="row tight">
-      <label class="muted" style="font-size:13px;margin:0">Mês <select data-rsmes aria-label="Mês do resumo" style="width:auto;margin-left:6px">${opts}</select></label>
+      <label class="muted" style="font-size:13px;margin:0">Mês <select data-rsmes aria-label="Mês do resumo" style="width:auto;margin-left:6px">${optsM}</select></label>
+      <label class="muted" style="font-size:13px;margin:0">Origem <select data-rsorig aria-label="Origem do resumo" style="width:auto;margin-left:6px">${optsO}</select></label></span></div>
+    <div class="row tight" style="margin-top:10px;flex-wrap:wrap">
       <button class="btn sm" data-act="rs-full">Tela cheia (TV)</button>
-      <button class="btn sm primary" data-act="rs-ppt">Baixar PowerPoint</button>
-      ${gest&&vivo?'<button class="btn sm" data-act="rs-guardar">Guardar a posição de hoje</button>':''}</span></div>
-    ${gest?`<div class="row tight" style="margin-top:10px;font-size:13px"><label class="muted" style="margin:0">Limite da Lei Eleitoral (nota de rodapé)</label><input type="text" inputmode="decimal" class="money num" id="rs-lim" value="${fmtInput(limiteEleitoral())}" style="width:150px"><button class="btn sm" data-act="rs-lim">Salvar limite</button></div>`:''}
-    ${d.verbas.some(x=>x.aviso)?`<div class="note" style="margin-top:10px">Há lançamentos no Orçamento ainda sem verba definida (linha cinza na tabela). Em Orçamento, escolha a verba de cada lançamento para o quadro ficar completo.</div>`:''}
+      <button class="btn sm primary" data-act="rs-ppt">Baixar este mês (PowerPoint)</button>
+      <button class="btn sm" data-act="rs-ppt-todos">Baixar todos os meses (PowerPoint)</button>
+      <button class="btn sm" data-act="rs-csv">Extrato do ano (planilha)</button></div>
+    ${d.verbas.some(x=>x.aviso)?`<div class="note" style="margin-top:10px">Há lançamentos no Orçamento ainda sem verba definida (linha marrom na tabela). Em Orçamento, escolha a verba de cada lançamento para o quadro ficar completo.</div>`:''}
+    ${orig?`<div class="note" style="margin-top:10px">Com uma origem escolhida, o quadro mostra só as listas de projetos dela. O quadro de verbas (orçamento) não é dividido por origem.</div>`:''}
   </div>
   <div class="rs-stage" id="rs-stage">${resumoSlideHTML(d)}</div>
-  <p class="hint" style="margin:8px 0 0">Alocado nas linhas dos projetos é o valor das rubricas; Realizado é o valor pago informado em cada rubrica. Os totais por verba usam o orçamento lançado na tela Orçamento (aumentos e reduções incluídos). A posição de cada mês fica guardada para consulta.</p>`;
+  <p class="hint" style="margin:8px 0 0">Alocado nas linhas dos projetos é o valor das rubricas; Realizado é o valor pago informado em cada rubrica. Os totais por verba usam o orçamento lançado na tela Orçamento (inicial mais aumentos, como reforços, menos reduções). A posição de cada mês conta os lançamentos do Orçamento até a data e as rubricas até o mês de pagamento previsto. A origem é a área demandante do projeto.</p>`;
 }
 function resumoZoom(){
   const st=$('#rs-stage');if(!st)return;const sl=st.querySelector('.rs-slide');if(!sl)return;
@@ -2399,55 +2379,71 @@ function resumoZoom(){
   const z=full?Math.min(innerWidth/540,innerHeight/960):Math.max(.6,Math.min(1.5,(st.clientWidth-28)/540));
   sl.style.zoom=z;
 }
+/* ---------- extrato do ano em planilha: todos os meses, verba por verba e projeto por projeto ---------- */
+function csvResumo(){
+  const ano=S.anoAtivo,orig=UI.resumoOrig||'';
+  const head=['Mês','Verba','Origem','Projeto','Alocado','Realizado','Saldo'];
+  const rows=[];
+  mesesResumo(ano).forEach(m=>{const d=resumoDados(ano,m,orig),mn=capital(fmes(m));
+    if(!orig)d.verbas.concat(d.lei).forEach(v=>rows.push([mn,v.nome,'—','(Orçamento da verba)',numBR(v.aloc),numBR(v.real),numBR(v.saldo)]));
+    d.secoes.forEach(s=>s.linhas.forEach(l=>rows.push([mn,s.tit,l.origem,l.nome,numBR(l.aloc),numBR(l.real),''])));});
+  download(`extrato-resumo-${ano}${orig?'-'+origemCurta(orig):''}.csv`,'﻿'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');
+}
 /* ---------- PowerPoint (slide vertical 540 x 960 pt, como nos PDFs) ---------- */
-async function resumoPPT(d,rotulo){
-  if(!window.PptxGenJS){toast('Gerador de PowerPoint indisponível neste navegador');return;}
-  const pptx=new window.PptxGenJS(),FONT='Calibri',W=7.5,H=13.3333,PT=1/72;
-  pptx.defineLayout({name:'VERT',width:W,height:H});pptx.layout='VERT';
-  pptx.author=(user()||{}).nome||'';pptx.company='BB Asset';pptx.title=`Resumo do orçamento ${d.ano}`;
-  const s=pptx.addSlide();s.background={color:'EAEAEA'};
-  /* faixa do título */
+const rsTopo=d=>d.origem?18:(d.verbas.length+d.lei.length+3)*15.5+8;
+const rsLinhas=d=>d.secoes.reduce((a,x)=>a+x.linhas.length+2,0);
+function resumoSlidePPT(pptx,d,H){
+  const FONT='Calibri',W=7.5,PT=1/72,s=pptx.addSlide();
+  s.background={color:'EAEAEA'};
   s.addShape(pptx.ShapeType.rect,{x:31*PT,y:0,w:(540-31)*PT,h:8*PT,fill:{color:'FCFC30'},line:{color:'FCFC30',width:0}});
   s.addShape(pptx.ShapeType.custGeom,{x:0,y:8*PT,w:W,h:40*PT,fill:{color:'1B1B23'},line:{color:'1B1B23',width:0},
     points:[{x:0,y:40*PT},{x:42*PT,y:0},{x:W,y:0},{x:W,y:40*PT},{close:true}]});
   s.addShape(pptx.ShapeType.roundRect,{x:112*PT,y:-6*PT,w:168*PT,h:16*PT,fill:{color:'1B1B23'},line:{color:'1B1B23',width:0},rectRadius:0.08});
   s.addText('Gerência Marketing',{x:50*PT,y:11*PT,w:300*PT,h:34*PT,fontFace:'Poppins',fontSize:19,bold:true,color:'FCFC30',valign:'middle',margin:0});
-  /* medidas */
-  const n=d.secoes.reduce((a,x)=>a+x.linhas.length+2,0)+d.verbas.length+8;
-  const livre=960-48-14-(d.verbas.length+4)*15-14-20;
-  const rh=Math.max(8.2,Math.min(12.8,livre/(n-d.verbas.length-8)));   /* altura das linhas das seções */
-  const fs=Math.max(6,Math.min(9.5,rh*0.74));
-  const LEFT=12*PT;
-  const nb={type:'none'},bk={type:'solid',pt:.75,color:'000000'},bw={type:'solid',pt:.75,color:'FFFFFF'};
+  s.addText(d.rot,{x:300*PT,y:22*PT,w:230*PT,h:18*PT,fontFace:FONT,fontSize:9,color:'FFFFFF',align:'right',valign:'middle',margin:0});
+  const livre=H-58-rsTopo(d)-d.secoes.length*7-8;
+  const rh=Math.max(8.2,Math.min(12.8,livre/Math.max(1,rsLinhas(d)))),fs=Math.max(6,Math.min(9.5,rh*0.74));
+  const LEFT=12*PT,nb={type:'none'},bk={type:'solid',pt:.75,color:'000000'},bw={type:'solid',pt:.75,color:'FFFFFF'};
   const fmt=v=>Math.abs(v)<0.005?'-':Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const cel=(t,o={})=>({text:t,options:Object.assign({fontFace:FONT,fontSize:fs,color:'000000',valign:'middle',margin:[0,0.04,0,0.04]},o)});
-  /* quadro 1: verbas */
-  const FS1=11,C=(t,o)=>cel(t,Object.assign({fontSize:FS1},o));
-  const hd=(t,o={})=>C(t,Object.assign({fill:{color:'393939'},color:'FFFFFF',align:'center',border:[bw,bw,bw,bw]},o));
-  const moeda=(v,vermelho,fill)=>{const neg=v<-0.004,cor=neg&&vermelho?'FF0000':'000000';
-    return [C('R$',{align:'left',color:cor,fill:fill?{color:fill}:undefined,border:[bk,nb,bk,bk]}),C((neg?'-':'')+fmt(v),{align:'right',color:cor,fill:fill?{color:fill}:undefined,border:[bk,bk,bk,nb]})];};
-  const rows1=[[hd('Verba'),hd('Alocado',{colspan:2}),hd('Realizado',{colspan:2}),hd('Saldo',{colspan:2})]];
-  d.verbas.forEach(x=>rows1.push([hd(x.nome,{fill:{color:x.repac?'808080':x.aviso?'7F6000':'393939'}}),...moeda(x.aloc),...moeda(x.real),...moeda(x.saldo,true)]));
-  rows1.push([C('',{fill:{color:'EAEAEA'},border:[nb,nb,nb,nb]}),C('',{fill:{color:'EAEAEA'},border:[nb,nb,nb,nb]}),C('',{fill:{color:'EAEAEA'},border:[nb,nb,nb,nb]}),C('Total',{colspan:2,align:'center',fill:{color:'FFFFFF'},border:[bk,bk,bk,bk]}),
-    C('R$',{fill:{color:'BDD7EE'},border:[bk,nb,bk,bk]}),C((d.saldoTotal<-0.004?'-':'')+fmt(d.saldoTotal),{align:'right',fill:{color:'BDD7EE'},color:d.saldoTotal<-0.004?'FF0000':'000000',border:[bk,bk,bk,nb]})]);
-  rows1.push([C('',{fill:{color:'EAEAEA'},border:[nb,nb,nb,nb]}),hd('Orçado',{colspan:2}),hd('Realizado',{colspan:2}),hd('Saldo',{colspan:2})]);
-  d.lei.forEach(x=>rows1.push([hd(x.nome),...moeda(x.aloc),...moeda(x.real),...moeda(x.saldo,true)]));
-  const colW1=[191,22,91,22,75,22,87].map(v=>v*PT);
-  const h1=15.5*PT,top1=58;
-  s.addTable(rows1,{x:LEFT,y:top1*PT,colW:colW1,rowH:rows1.map(()=>h1),border:{type:'none'},autoPage:false});
-  let y=top1+rows1.length*15.5+3;
-  s.addText(`*Lei Eleitoral - a soma de Patrocínio Direto, Patrocínio Lei Incentivo e Publicidade não pode ultrapassar R$ ${d.limite.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,{x:LEFT,y:y*PT,w:516*PT,h:12*PT,fontFace:FONT,fontSize:7.5,color:'000000',margin:[0,2,0,2],valign:'middle',fill:{color:'FFFFFF'}});
-  y+=12+8;
-  /* seções */
-  const dk={type:'solid',pt:0,color:'393939'};
+  let y=58;
+  if(d.origem){
+    s.addText(`Origem: ${origemCurta(d.origem)}`,{x:LEFT,y:y*PT,w:516*PT,h:14*PT,fontFace:FONT,fontSize:9,bold:true,color:'000000',margin:[0,2,0,2],valign:'middle',fill:{color:'FFFFFF'}});
+    y+=18;
+  }else{
+    const FS1=11,C=(t,o)=>cel(t,Object.assign({fontSize:FS1},o));
+    const hd=(t,o={})=>C(t,Object.assign({fill:{color:'393939'},color:'FFFFFF',align:'center',border:[bw,bw,bw,bw]},o));
+    const moeda=(v,vermelho,fill)=>{const neg=v<-0.004,cor=neg&&vermelho?'FF0000':'000000';
+      return [C('R$',{align:'left',color:cor,fill:fill?{color:fill}:undefined,border:[bk,nb,bk,bk]}),C((neg?'-':'')+fmt(v),{align:'right',color:cor,fill:fill?{color:fill}:undefined,border:[bk,bk,bk,nb]})];};
+    const vz=()=>C('',{fill:{color:'EAEAEA'},border:[nb,nb,nb,nb]});
+    const rows1=[[hd('Verba'),hd('Alocado',{colspan:2}),hd('Realizado',{colspan:2}),hd('Saldo',{colspan:2})]];
+    d.verbas.forEach(x=>rows1.push([hd(x.nome,{fill:{color:x.aviso?'7F6000':'393939'}}),...moeda(x.aloc),...moeda(x.real),...moeda(x.saldo,true)]));
+    rows1.push([vz(),vz(),vz(),C('Total',{colspan:2,align:'center',fill:{color:'FFFFFF'},border:[bk,bk,bk,bk]}),
+      C('R$',{fill:{color:'BDD7EE'},border:[bk,nb,bk,bk]}),C((d.saldoTotal<-0.004?'-':'')+fmt(d.saldoTotal),{align:'right',fill:{color:'BDD7EE'},color:d.saldoTotal<-0.004?'FF0000':'000000',border:[bk,bk,bk,nb]})]);
+    rows1.push([vz(),hd('Orçado',{colspan:2}),hd('Realizado',{colspan:2}),hd('Saldo',{colspan:2})]);
+    d.lei.forEach(x=>rows1.push([hd(x.nome),...moeda(x.aloc),...moeda(x.real),...moeda(x.saldo,true)]));
+    s.addTable(rows1,{x:LEFT,y:y*PT,colW:[191,22,91,22,75,22,87].map(v=>v*PT),rowH:rows1.map(()=>15.5*PT),border:{type:'none'},autoPage:false});
+    y+=rows1.length*15.5+8;
+  }
   d.secoes.forEach(sec=>{
-    const R=[[cel(sec.tit,{fill:{color:'393939'},color:'FFFFFF',bold:true,fontSize:fs+.5,border:[nb,nb,nb,nb]}),cel('Alocado',{colspan:2,align:'center',bold:true,fill:{color:'393939'},color:'FFFFFF',border:[nb,nb,nb,nb]}),cel('Realizado',{colspan:2,align:'center',bold:true,fill:{color:'393939'},color:'FFFFFF',border:[nb,nb,nb,nb]})]];
-    sec.linhas.forEach(l=>R.push([cel(l.nome+(l.nota?'  '+l.nota:''),{fill:{color:'FFFFFF'}}),cel('R$',{fill:{color:'FFFFFF'}}),cel(fmt(l.aloc),{align:'right',fill:{color:'FFFFFF'}}),cel('R$',{fill:{color:'FFFFFF'}}),cel(fmt(l.real),{align:'right',fill:{color:'FFFFFF'}})]));
-    const B={fill:{color:'393939'},color:'FFFFFF',bold:true};R.push([cel('Total',B),cel('R$',B),cel(fmt(sec.aloc),Object.assign({align:'right'},B)),cel('R$',B),cel(fmt(sec.real),Object.assign({align:'right'},B))]);
+    const H1={fill:{color:'393939'},color:'FFFFFF',bold:true,border:[nb,nb,nb,nb]},W1={fill:{color:'FFFFFF'}};
+    const R=[[cel(sec.tit,Object.assign({fontSize:fs+.5},H1)),cel('Alocado',Object.assign({colspan:2,align:'center'},H1)),cel('Realizado',Object.assign({colspan:2,align:'center'},H1))]];
+    sec.linhas.forEach(l=>R.push([cel(rsNome(l)+(l.nota?'  '+l.nota:''),W1),cel('R$',W1),cel(fmt(l.aloc),Object.assign({align:'right'},W1)),cel('R$',W1),cel(fmt(l.real),Object.assign({align:'right'},W1))]));
+    const B={fill:{color:'393939'},color:'FFFFFF',bold:true};
+    R.push([cel('Total',B),cel('R$',B),cel(fmt(sec.aloc),Object.assign({align:'right'},B)),cel('R$',B),cel(fmt(sec.real),Object.assign({align:'right'},B))]);
     s.addTable(R,{x:LEFT,y:y*PT,colW:[322,16,75,16,75].map(v=>v*PT),rowH:R.map(()=>rh*PT),border:{type:'none'},autoPage:false});
     y+=R.length*rh+7;
   });
-  pptx.write({outputType:'blob'}).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Resumo ORC BB Asset ${d.ano} - ${rotulo}.pptx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);});
+}
+async function resumoPPT(lista,nomeArq){
+  if(!window.PptxGenJS){toast('Gerador de PowerPoint indisponível neste navegador');return;}
+  const pptx=new window.PptxGenJS(),PT=1/72;
+  /* a altura é 960 pt, como nos PDFs; só cresce se houver tantos projetos que não caibam */
+  const H=Math.max(960,Math.ceil(Math.max(...lista.map(d=>58+rsTopo(d)+d.secoes.length*7+rsLinhas(d)*8.2+8))));
+  pptx.defineLayout({name:'VERT',width:7.5,height:H*PT});pptx.layout='VERT';
+  pptx.author=(user()||{}).nome||'';pptx.company='BB Asset';pptx.title=`Resumo do orçamento ${lista[0].ano}`;
+  lista.forEach(d=>resumoSlidePPT(pptx,d,H));
+  const b=await pptx.write({outputType:'blob'});baixarBlob(nomeArq,b);
 }
 
 /* ---------- configurações ---------- */
@@ -2554,7 +2550,7 @@ const somaV=rs=>rs.reduce((a,r)=>a+r.v,0);
 function agrupa(rows,k){const m={};rows.forEach(r=>{const key=typeof k==='function'?k(r):r[k];m[key]=(m[key]||0)+r.v;});return m;}
 
 const PC={navy:'141A3C',navy2:'232B5E',blue:'465EFF',yellow:'FCFC30',paper:'F4F5FA',muted:'596086',line:'D9DEEE',white:'FFFFFF',bad:'B8322A',ok:'13805F'};
-const NATC={promo:'E3BD00',direto:'465EFF',inc_cultura:'98A4FF',inc_esporte:'1597B5',mobilizacao:'141A3C',publicidade:'7A8599'};
+const NATC={promo:'E3BD00',direto:'465EFF',inc_cultura:'98A4FF',inc_esporte:'1597B5',mobilizacao:'141A3C'};
 const FMT_MI='"R$ "#,##0.0,," mi"',FMT_MIL='"R$ "#,##0," mil"';
 const capital=t=>t.charAt(0).toUpperCase()+t.slice(1);
 
@@ -2726,9 +2722,10 @@ async function gerarPPT(){
    ===================================================================== */
 const NOTAS=[
   {v:'2.4',data:'30/11/2026',titulo:'Resumo do orçamento (relatório mensal da gestão)',itens:[
-    'Nova aba Resumo em Relatórios (para quem tem acesso ao Orçamento): o mesmo quadro da apresentação mensal, com as verbas Patrocínio Direto, Promoção, Mobilização, Promoção RePac, Mobilização RePac, Patrocínio Lei Incentivo Fiscal e Publicidade, e a lista de projetos de cada uma.',
-    'Alocado é o que está lançado em cada rubrica; Realizado é o valor pago, informado em cada rubrica (campo novo "Pago"). O orçamento de cada verba vem da tela Orçamento, onde cada lançamento agora tem verba e a marca RePac.',
-    'Visão mensal: a posição do mês fica guardada sozinha quando a gestão abre a tela (uma vez por dia) e dá para escolher o mês, ver ao vivo, abrir em tela cheia (TV) e baixar em PowerPoint vertical, como o das apresentações.',
+    'Nova aba Resumo em Relatórios (para quem tem acesso ao Orçamento): o mesmo quadro da apresentação mensal, com o orçamento de Patrocínio Direto, Promoção, Mobilização, Lei Incentivo Fiscal (alocado, realizado e saldo) e a lista de projetos de cada verba.',
+    'Alocado é o que está lançado na tela Orçamento (inicial mais aumentos, como os reforços RePac, menos reduções). Nas linhas dos projetos, Alocado é o valor das rubricas e Realizado é o valor pago, informado no campo novo "Valor pago" de cada rubrica.',
+    'Cada projeto aparece com a sua origem, a área demandante (MKT, COMERCIAL, COLIGADA...). Dá para filtrar por origem.',
+    'Qualquer mês do ano: escolha o mês e o quadro mostra a posição até aquele mês, calculada com os dados do ano inteiro. Também baixa o mês em PowerPoint vertical, todos os meses de uma vez e o extrato do ano em planilha.',
     'Cada projeto pode ter uma observação curta para o resumo (ex.: transferência para coligadas), que aparece ao lado do nome.',
     'Nada foi apagado: lançamentos antigos do Orçamento aparecem como "sem verba definida" até serem classificados.'
   ]},
@@ -3291,9 +3288,9 @@ const ACT={
   'orc-add':()=>{const ano=+$('#o-ano').value,tipo=$('#o-tipo').value,data=$('#o-data').value,v=parseValor($('#o-valor').value),obs=$('#o-obs').value.trim();
     if(!ano||!data||!v){toast('Preencha ano, data e valor');return;}
     const verba=($('#o-verba')||{}).value,vb=VERBAMAP[verba];if(!vb){toast('Escolha a verba');return;}
-    const item=vb.item,repac=podeRepac(verba)&&($('#o-repac')||{}).value==='1';
-    if(tipo==='inicial'&&S.orcamento.some(o=>o.ano===ano&&o.tipo==='inicial'&&verbaDe(o)===verba&&!!o.repac===repac)){toast(`${vb.nome}${repac?' RePac':''} já tem orçamento inicial em ${ano}. Use aumento ou redução.`);return;}
-    S.orcamento.push({id:uid(),ano,data,tipo,valor:v,obs,item,verba,repac});S.anoAtivo=ano;persist();render();toast('Lançamento registrado');},
+    const item=vb.item;
+    if(tipo==='inicial'&&S.orcamento.some(o=>o.ano===ano&&o.tipo==='inicial'&&verbaDe(o)===verba)){toast(`${vb.nome} já tem orçamento inicial em ${ano}. Use aumento ou redução.`);return;}
+    S.orcamento.push({id:uid(),ano,data,tipo,valor:v,obs,item,verba});S.anoAtivo=ano;persist();render();toast('Lançamento registrado');},
   'orc-dividir':t=>{const o=S.orcamento.find(x=>x.id===t.dataset.id);if(!o||!isGestor())return;
     const de=verbaDe(o);
     const rv=prompt(`Este lançamento é de ${brl(o.valor)}${de?` e está em ${VERBAMAP[de].nome}`:' e ainda não tem verba'}.\nPara qual verba vai uma parte dele?\n${VERBAS.map((v,i)=>`${i+1} = ${v.nome}`).join('\n')}\n(digite o número)`);if(rv==null)return;
@@ -3302,7 +3299,7 @@ const ACT={
     const r=prompt(`Quanto do lançamento vai para ${vb.nome}? (digite o valor, por exemplo 12.200.000)`);if(r==null)return;
     const v=parseValor(r);if(!(v>0)||v>=o.valor){toast(`Digite um valor maior que zero e menor que ${brl(o.valor)}`);return;}
     o.valor=Math.round((o.valor-v)*100)/100;
-    S.orcamento.push({id:uid(),ano:o.ano,data:o.data,tipo:o.tipo,valor:v,obs:`Parte do lançamento acima, em ${vb.nome}`+(o.obs?`. Original: ${o.obs}`:''),item:vb.item,verba:vb.id,repac:false});
+    S.orcamento.push({id:uid(),ano:o.ano,data:o.data,tipo:o.tipo,valor:v,obs:`Parte do lançamento acima, em ${vb.nome}`+(o.obs?`. Original: ${o.obs}`:''),item:vb.item,verba:vb.id});
     persist();render();toast(`${brl(v)} passaram para ${vb.nome}. O total do orçamento não mudou.`);},
   'orc-del':t=>{if(!confirm('Excluir este lançamento do orçamento?'))return;S.orcamento=S.orcamento.filter(o=>o.id!==t.dataset.id);persist();render();},
   'eq-add':()=>{const n=$('#eq-nome').value.trim();if(!n){$('#eq-nome').focus();return;}let id=uid();
@@ -3343,11 +3340,12 @@ const ACT={
 };
 Object.assign(ACT,AUTH_ACT,ACT_SIS,{
   'rel-tab':t=>{UI.relTab=t.dataset.t;render();},
-  'rs-guardar':()=>{resumoGuardar(true);renderView();},
-  'rs-lim':()=>{if(!isGestor())return;const v=parseValor($('#rs-lim').value);if(!(v>0)){toast('Digite um valor maior que zero');return;}S.config.limiteEleitoral=v;persist();renderView();toast('Limite da Lei Eleitoral salvo');},
   'rs-full':()=>{const st=$('#rs-stage');if(!st)return;if(document.fullscreenElement){document.exitFullscreen();return;}(st.requestFullscreen?st.requestFullscreen():Promise.reject()).catch(()=>toast('Seu navegador não abriu a tela cheia'));},
-  'rs-ppt':async t=>{t.disabled=true;toast('Gerando o PowerPoint…');try{const gu=resumosGuardados(),sel=UI.resumoSel||'hoje',snap=sel!=='hoje'?gu[sel]:null;
-      await resumoPPT(snap?snap.dados:resumoDados(S.anoAtivo),snap?sel:today());}catch(e){console.error(e);toast('Não foi possível gerar o PowerPoint');}t.disabled=false;},
+  'rs-ppt':async t=>{t.disabled=true;toast('Gerando o PowerPoint…');try{const ano=S.anoAtivo,sel=resumoSelAtual(ano),o=UI.resumoOrig||'';
+      await resumoPPT([resumoDados(ano,sel==='ano'?'':sel,o)],`Resumo ORC BB Asset ${ano} - ${sel==='ano'?'ano completo':sel}${o?' - '+origemCurta(o):''}.pptx`);}catch(e){console.error(e);toast('Não foi possível gerar o PowerPoint');}t.disabled=false;},
+  'rs-ppt-todos':async t=>{t.disabled=true;toast('Gerando o PowerPoint de todos os meses…');try{const ano=S.anoAtivo,o=UI.resumoOrig||'';
+      await resumoPPT(mesesResumo(ano).map(m=>resumoDados(ano,m,o)),`Resumo ORC BB Asset ${ano} - todos os meses${o?' - '+origemCurta(o):''}.pptx`);}catch(e){console.error(e);toast('Não foi possível gerar o PowerPoint');}t.disabled=false;},
+  'rs-csv':()=>csvResumo(),
   'rel-ppt':async t=>{t.disabled=true;toast('Gerando o PowerPoint…');try{await gerarPPT();}catch(e){console.error(e);toast('Não foi possível gerar o PowerPoint');}t.disabled=false;}
 });
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=ACT[t.dataset.act];if(!a)return;if(t.dataset.act==='close-overlay'&&e.target!==t)return;a(t,e);});
@@ -3368,8 +3366,6 @@ function onField(e){
   if(ds.loc!==undefined&&e.type==='change'){UI.form.localidades[+ds.loc]=t.value;renderView();return;}
   if(ds.rub!==undefined&&UI.form){const d=UI.form,i=+ds.rub,r=d.rubricas[i];
     if(ds.rf==='pago'){r.pago=Math.max(0,parseValor(t.value)||0);if(e.type==='change')t.value=r.pago?fmtInput(r.pago):'';refreshFormCalc();return;}
-    if(ds.rf==='repac'){if(e.type!=='change')return;r.repac=t.checked;return;}
-    if(ds.rf==='natureza'&&!podeRepac(verbaDeNat(t.value))){r.repac=false;}
     if(ds.rf==='pd'){if(e.type!=='change')return;
       r.pd=t.checked;
       if(r.pd){if(!r.periodo)r.periodo=(d.datas.inicio||today()).slice(0,7);
@@ -3402,9 +3398,9 @@ function onField(e){
   if(ds.who!==undefined&&e.type==='change'){S.usuario=t.value;UI.f.meus=false;UI.acomp.meus=false;UI.pn.meus=false;UI.calf.meus=false;persist();render();toast(`Perfil: ${user().nome} (${(PAPEL[user().papel]||'').toLowerCase()})`);return;}
   if(ds.cfg!==undefined&&e.type==='change'){const v=parseValor(t.value);if(v>0){S.config[ds.cfg]=v;t.value=fmtInput(v);persist();render();toast('Limite atualizado');}return;}
   if(ds.rsmes!==undefined&&e.type==='change'){UI.resumoSel=t.value;renderView();return;}
+  if(ds.rsorig!==undefined&&e.type==='change'){UI.resumoOrig=t.value;renderView();return;}
   if(ds.orcverba!==undefined&&e.type==='change'){const o=S.orcamento.find(x=>x.id===ds.orcverba);if(!o||!isGestor())return;
-    o.verba=t.value;if(t.value){o.item=VERBAMAP[t.value].item;if(!podeRepac(t.value))o.repac=false;}persist();render();toast(t.value?`Lançamento colocado em ${VERBAMAP[t.value].nome}`:'Verba removida do lançamento');return;}
-  if(ds.orcrepac!==undefined&&e.type==='change'){const o=S.orcamento.find(x=>x.id===ds.orcrepac);if(!o||!isGestor())return;o.repac=t.checked;persist();render();toast(t.checked?'Marcado como RePac':'RePac desmarcado');return;}
+    o.verba=t.value;if(t.value){o.item=VERBAMAP[t.value].item;}persist();render();toast(t.value?`Lançamento colocado em ${VERBAMAP[t.value].nome}`:'Verba removida do lançamento');return;}
   if(ds.eqa!==undefined&&e.type==='change'){const u=S.equipe.find(x=>x.id===ds.eqa);if(!u||['admin','gestor','brindes'].includes(u.papel))return;
     const a=acessoDe(u);a[ds.eqm]=t.checked;
     if(t.checked&&['criar','relatorios'].includes(ds.eqm))a.projetos=true;
