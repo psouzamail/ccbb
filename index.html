@@ -1087,7 +1087,9 @@ VIEW_FN.painel=function(){
   const pdList=projsPDmes(ym);
   const pf=UI.pn;
   let lista=base.filter(ativo);if(pf.meus)lista=lista.filter(mine);if(pf.etapa)lista=lista.filter(p=>p.etapa===pf.etapa);
-  lista.sort((x,y)=>((x.etapa==='Concluído')-(y.etapa==='Concluído'))||(x.datas.inicio||'9999').localeCompare(y.datas.inicio||'9999'));
+  /* ordem: em execução antes de concluídos; com pendências abertas primeiro; depois o mais recente primeiro (data do evento, ou do cadastro se não houver) */
+  const recente=p=>p.datas.inicio||p.criadoEm||'';
+  lista.sort((x,y)=>((x.etapa==='Concluído')-(y.etapa==='Concluído'))||((pendAbertas(y).length>0)-(pendAbertas(x).length>0))||recente(y).localeCompare(recente(x)));
   const totLista=lista.reduce((a,p)=>a+valor(p),0);
   const pn=porNat(base),totBase=comprometido(base);
   let side;
@@ -2351,9 +2353,10 @@ function resumoDados(ano,mes,origem){
     projs.forEach(p=>{
       if(filtro&&(p.demandante||'')!==filtro)return;
       sd.nats.forEach(n=>{
-        const rs=p.rubricas.filter(r=>r.natureza===n);if(!rs.length)return;
-        const real=rs.filter(r=>{const m=mesPagRub(p,r);return m&&m<=lim;}).reduce((a,r)=>a+(+r.valor||0),0);
-        linhas.push({nat:n,nome:p.nome+(sd.nats.length>1?` (${TAGNAT[n]})`:''),origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:rs.reduce((a,r)=>a+(+r.valor||0),0),real});
+        /* só entram os eventos até o mês escolhido: o que acontece depois não aparece no relatório daquele mês */
+        const rs=p.rubricas.filter(r=>{const m=mesPagRub(p,r);return r.natureza===n&&m&&m<=lim;});if(!rs.length)return;
+        const v=rs.reduce((a,r)=>a+(+r.valor||0),0);
+        linhas.push({nat:n,nome:p.nome+(sd.nats.length>1?` (${TAGNAT[n]})`:''),origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:v,real:v});
       });
     });
     linhas.sort((a,b)=>a.origem.localeCompare(b.origem,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
@@ -2420,11 +2423,11 @@ function resumoView(){
       <button class="btn sm" data-act="rs-csv">Extrato do ano (planilha)</button></div>
     ${isGestor()?`<div class="row tight" style="margin-top:10px;font-size:13px;flex-wrap:wrap"><label class="muted" style="margin:0" for="rs-pub">Publicidade, item 75.858.560, orçado em ${ano} (só aparece neste relatório)</label><input type="text" inputmode="decimal" class="money num" id="rs-pub" value="${publicidadeAno(ano)?fmtInput(publicidadeAno(ano)):''}" placeholder="R$ 0,00" style="width:170px"><button class="btn sm" data-act="rs-pub">Salvar</button></div>`:''}
     ${d.itens.some(x=>x.aviso)?`<div class="note" style="margin-top:10px">Parte do valor do item 75.858.520 ainda não foi discriminada (linha marrom na tabela). Em Orçamento, use "Discriminar" em cada lançamento para dizer quanto é Ação promocional, Patrocínio direto e Patrocínio incentivado (cultura e esporte).</div>`:''}
-    ${d.semMes?`<div class="note" style="margin-top:10px">${d.semMes} rubrica${d.semMes>1?'s':''} de projetos não tem${d.semMes>1?'m':''} mês de pagamento (nem data de início no projeto) e por isso não entra${d.semMes>1?'m':''} no Realizado. Preencha o período da rubrica no projeto.</div>`:''}
+    ${d.semMes?`<div class="note" style="margin-top:10px">${d.semMes} rubrica${d.semMes>1?'s':''} de projetos não tem${d.semMes>1?'m':''} mês de pagamento (nem data de início no projeto) e por isso não aparece${d.semMes>1?'m':''} no Resumo. Preencha o período da rubrica no projeto.</div>`:''}
     ${orig?`<div class="note" style="margin-top:10px">Com uma origem escolhida, o quadro mostra só as listas de projetos dela. O quadro de itens (orçamento) não é dividido por origem.</div>`:''}
   </div>
   <div class="rs-stage" id="rs-stage">${resumoSlideHTML(d)}</div>
-  <p class="hint" style="margin:8px 0 0">A estrutura é a mesma da tela Orçamento: item 75.858.520 (Ação promocional e Patrocínio, que se divide em direto e incentivado, este em cultura e esporte) e item 75.826.550 (Mobilização). Alocado é o orçamento lançado (inicial mais aumentos, como reforços, menos reduções); o item 520 só aparece aberto quando discriminado. Realizado é tudo o que tem o mês de pagamento já chegado, até o mês escolhido; o saldo é a diferença. Nas linhas dos projetos, o Alocado é o do ano todo. A origem é a área demandante do projeto.</p>`;
+  <p class="hint" style="margin:8px 0 0">A estrutura é a mesma da tela Orçamento: item 75.858.520 (Ação promocional e Patrocínio, que se divide em direto e incentivado, este em cultura e esporte) e item 75.826.550 (Mobilização). Alocado é o orçamento lançado (inicial mais aumentos, como reforços, menos reduções); o item 520 só aparece aberto quando discriminado. Realizado é tudo o que tem o mês de pagamento já chegado, até o mês escolhido; o saldo é a diferença. As listas de projetos mostram só os eventos até o mês escolhido. A origem é a área demandante do projeto.</p>`;
 }
 function resumoZoom(){
   const st=$('#rs-stage');if(!st)return;const sl=st.querySelector('.rs-slide');if(!sl)return;
@@ -2781,7 +2784,8 @@ const NOTAS=[
     'Qualquer mês do ano: o Alocado só sobe quando entra um aumento no Orçamento (como um RePac). O Realizado é automático: conta tudo o que já passou do mês de pagamento da rubrica, até o mês escolhido, e o saldo diminui mês a mês. Baixa o mês em PowerPoint vertical, todos os meses de uma vez e o extrato do ano em planilha. Dá para filtrar por origem.',
     'Orçamento: os itens continuam sendo 75.858.520 e 75.826.550. No item 520, cada lançamento pode ser discriminado em Ação promocional, Patrocínio direto, Incentivado cultura e Incentivado esporte, na hora de lançar ou depois, pelo botão Discriminar. É opcional: o valor global não muda, e uma tabela nova mostra como ele está composto.',
     'Publicidade (75.858.560) não aparece nos painéis. O valor do ano é informado só no Resumo, para constar naquele relatório.',
-    'Cada projeto pode ter uma observação curta para o resumo (ex.: transferência para coligadas), que aparece ao lado do nome.'
+    'Cada projeto pode ter uma observação curta para o resumo (ex.: transferência para coligadas), que aparece ao lado do nome.',
+    'O relatório de cada mês só lista os eventos até aquele mês. No Painel, os projetos em execução vêm antes dos concluídos, os com pendências abertas primeiro e, dentro de cada grupo, os mais recentes primeiro.'
   ]},
   {v:'2.3',data:'30/11/2026',titulo:'Painel de projetos, projetos em vários anos e login por apelido',itens:[
     'Projetos em mais de um ano: cada lançamento (rubrica) conta no orçamento do ano do seu mês de pagamento. Um patrocínio com parcela em dezembro de 2026 e outra em março de 2027 aparece nos dois orçamentos, cada um com a sua parte. Nas listas e no Painel, o projeto mostra o valor do ano, o valor global e um selo com os anos. Na ficha e no formulário aparecem o valor global e o valor de cada ano. Lançamentos sem mês continuam no ano do orçamento principal do projeto, como antes.',
