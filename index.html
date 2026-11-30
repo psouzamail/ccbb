@@ -413,6 +413,17 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .auth-card>p{color:var(--ink-2);margin:0 0 18px;font-size:14px}
 .auth-card .field{margin-bottom:12px}
 .auth-card .btn{width:100%;margin-top:6px;padding:11px 14px}
+.th-ord{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-align:inherit}
+.th-ord i{font-style:normal;font-size:10px;opacity:.35}
+.th-ord:hover i,.th-ord.on i{opacity:1}
+.th-ord:focus-visible{outline:2px solid var(--azul);outline-offset:2px;border-radius:4px}
+th.r .th-ord{justify-content:flex-end}
+.pgck{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13.5px;font-weight:600;white-space:nowrap}
+.pgck input{width:18px;height:18px;margin:0;accent-color:var(--azul)}
+.pgdt{width:auto;max-width:150px;margin-left:8px;padding:5px 8px;font-size:13px}
+.pgdl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.rub-pago{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:2px}
+.tbl tr.pago td{background:color-mix(in srgb,var(--ok,#13805F) 5%,transparent)}
 .auth-card.wide{width:min(560px,100%)}
 .avt{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;color:#fff;font-weight:800;font-size:19px;letter-spacing:.02em;flex:none}
 .avt.g{width:84px;height:84px;font-size:28px}
@@ -733,7 +744,7 @@ const NATMAP=Object.fromEntries(NAT.map(x=>[x.id,x]));
 const ETAPAS=['Em execução','Concluído','Cancelado'];
 /* etapas antigas (Prospecção, Em análise, Aprovado, Contratado) passam a ser lidas como Em execução, sem apagar nada */
 const etapaN=e=>e==='Concluído'||e==='Cancelado'?e:'Em execução';
-const VERSAO='2.5';
+const VERSAO='2.6';
 const GAT={assinatura:'a assinatura',inicio:'o início do evento',fim:'o término do evento'};
 const CORES=['#465EFF','#1597B5','#7C8AFF','#2F43D9','#0E7490','#5B6BD6'];
 function natOptions(sel){
@@ -995,7 +1006,7 @@ function pdMeter(ym,extra=0,excl=null){
 /* ---------- estado de interface ---------- */
 const UI={view:'painel',f:{q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',mes:'',meus:false},drawer:null,modal:null,form:null,formErr:null,demNew:false,
   exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},pn:{meus:false,etapa:''},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,proj:{modo:'abas',aba:'geral',fmt:'mes'},calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
-  rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},relTab:'geral',resumoSel:'',resumoOrig:'',sis:'notas'};
+  rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},relTab:'geral',pg:{sit:'',nat:'',q:'',mes:''},ord:{},resumoSel:'',resumoOrig:'',sis:'notas'};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- estrutura ---------- */
@@ -1100,6 +1111,7 @@ VIEW_FN.painel=function(){
   /* ordem: em execução antes de concluídos; com pendências abertas primeiro; depois o mais recente primeiro (data do evento, ou do cadastro se não houver) */
   const recente=p=>p.datas.inicio||p.criadoEm||'';
   lista.sort((x,y)=>((x.etapa==='Concluído')-(y.etapa==='Concluído'))||((pendAbertas(y).length>0)-(pendAbertas(x).length>0))||recente(y).localeCompare(recente(x)));
+  lista=ordArr('painel',lista,KEYS_PROJ);
   const totLista=lista.reduce((a,p)=>a+valor(p),0);
   const pn=porNat(base),totBase=comprometido(base);
   let side;
@@ -1116,7 +1128,7 @@ VIEW_FN.painel=function(){
   <div class="card" style="padding:6px 8px 10px"><h2 style="padding:10px 10px 0"><span>Projetos <small>${S.anoAtivo}</small></span><button class="link" data-act="go" data-v="projetos">Abrir a tela de Projetos</button></h2>
     <div class="filters" style="padding:6px 10px 2px"><div class="seg">${segBtn('pn','meus',false,'Todos')}${segBtn('pn','meus',true,'Meus')}</div>
       <select data-pnf="etapa" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.filter(e=>e!=='Cancelado').map(e=>opt(e,e,pf.etapa)).join('')}</select></div>
-    ${lista.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Projeto</th><th>Natureza</th><th>Responsáveis</th><th>Etapa</th><th>Progresso</th><th>Evento</th><th title="Pendências abertas">Pend.</th><th class="r">Valor</th></tr></thead><tbody>
+    ${lista.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr>${ordTH('painel','nome','Projeto')}${ordTH('painel','nat','Natureza')}${ordTH('painel','resp','Responsáveis')}${ordTH('painel','etapa','Etapa')}${ordTH('painel','prog','Progresso')}${ordTH('painel','evento','Evento')}${ordTH('painel','pend','Pend.')}${ordTH('painel','valor','Valor','r')}</tr></thead><tbody>
     ${lista.map(p=>`<tr class="click" data-act="open" data-id="${p.id}"><td><div class="pname">${esc(p.nome)}${temPD(p)?PDPILL():''}${p._global!=null?' '+pill('neutral',Object.keys(p._anos).join(' + ')):''}</div><div class="psub">${esc(p.demandante)} &nbsp;${ufTags(p.localidades)}</div></td>
       <td>${natDots(p)}</td><td>${avatars(p.responsaveis)}</td><td>${etapaPill(p.etapa)}</td>
       <td><div class="row tight"><span class="prog" style="width:70px"><i style="width:${p.progresso}%"></i></span><span class="num" style="font-size:13px;font-weight:700">${p.progresso}%</span></div></td>
@@ -1267,11 +1279,11 @@ function projList(){
   return projListaOrig();
 }
 function projListaOrig(){
-  const list=filtrar(projAno(),UI.f).sort((a,b)=>(a.datas.inicio||'9999').localeCompare(b.datas.inicio||'9999'));
+  const list=ordArr('proj',filtrar(projAno(),UI.f).sort((a,b)=>(a.datas.inicio||'9999').localeCompare(b.datas.inicio||'9999')),KEYS_PROJ);
   if(!list.length)return `<div class="card"><div class="empty"><b>Nenhum projeto encontrado.</b>${S.projetos.length?'Ajuste os filtros ou limpe a busca.':'Comece cadastrando o primeiro projeto.'}<div style="margin-top:12px"><button class="btn yellow" data-act="novo">+ Novo projeto</button></div></div></div>`;
   const tot=list.filter(ativo).reduce((a,p)=>a+valor(p),0);
   const pdNote=UI.f.pd==='sim'&&UI.f.mes?`<div class="note" style="margin-bottom:12px">Pequenas Despesas em ${fmes(UI.f.mes)}: ${brl(pdMes(UI.f.mes))} de ${brl(S.config.limitePD)}. Saldo de ${brl(S.config.limitePD-pdMes(UI.f.mes))}.</div>`:'';
-  return pdNote+`<div class="card" style="padding:6px 8px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Projeto</th><th>Natureza</th><th>Responsáveis</th><th>Etapa</th><th>Progresso</th><th title="Pendências abertas">Pend.</th><th class="r">Valor</th></tr></thead><tbody>
+  return pdNote+`<div class="card" style="padding:6px 8px"><div class="tbl-wrap"><table class="tbl"><thead><tr>${ordTH('proj','nome','Projeto')}${ordTH('proj','nat','Natureza')}${ordTH('proj','resp','Responsáveis')}${ordTH('proj','etapa','Etapa')}${ordTH('proj','prog','Progresso')}${ordTH('proj','pend','Pend.')}${ordTH('proj','valor','Valor','r')}</tr></thead><tbody>
   ${list.map(p=>{return `<tr class="click" data-act="open" data-id="${p.id}">
     <td><div class="pname">${esc(p.nome)}${temPD(p)?PDPILL():''}${p._global!=null?' '+pill('neutral',Object.keys(p._anos).join(' + ')):''}</div><div class="psub">${esc(p.demandante)} &nbsp;${ufTags(p.localidades)}</div></td>
     <td>${natDots(p)}</td><td>${avatars(p.responsaveis)}</td><td>${etapaPill(p.etapa)}</td>
@@ -1319,8 +1331,8 @@ function drawerHTML(p){
   </dl>
   <section class="dr-sec"><h3><span>Orçamento do projeto</span><span class="num">${brl2(tot)}</span></h3>
     <div class="bar thin">${NAT.map(x=>pn[x.id]?`<span style="width:${pn[x.id]/(tot||1)*100}%;background:${x.cor}"></span>`:'').join('')}</div>
-    <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Natureza</th><th>Localidade</th><th>Período</th><th>Origem</th><th class="r">Valor</th></tr></thead><tbody>
-    ${p.rubricas.map(r=>`<tr><td><span class="nat"><i class="dot" style="background:${NATMAP[r.natureza].cor}"></i>${NATMAP[r.natureza].nome}</span>${r.pd?'<div style="margin-top:4px">'+PDPILL()+'</div>':''}</td><td>${r.uf||'Todas'}</td><td>${r.periodo?fmes(r.periodo):'—'}</td><td>${esc(r.obs)||'—'}</td><td class="r num" style="font-weight:700">${brl2(r.valor)}</td></tr>`).join('')}
+    <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Natureza</th><th>Localidade</th><th>Período</th><th>Origem</th><th class="r">Valor</th><th>Pago</th></tr></thead><tbody>
+    ${p.rubricas.map(r=>`<tr><td><span class="nat"><i class="dot" style="background:${NATMAP[r.natureza].cor}"></i>${NATMAP[r.natureza].nome}</span>${r.pd?'<div style="margin-top:4px">'+PDPILL()+'</div>':''}</td><td>${r.uf||'Todas'}</td><td>${r.periodo?fmes(r.periodo):'—'}</td><td>${esc(r.obs)||'—'}</td><td class="r num" style="font-weight:700">${brl2(r.valor)}</td><td>${pagoCelula(p,r,pode&&podeEditar(p))}</td></tr>`).join('')}
     </tbody></table></div></section>
   <section class="dr-sec"><h3>Andamento</h3>
     <div class="row tight" style="margin-bottom:12px"><label class="lbl" for="et-${p.id}" style="margin:0">Etapa</label><select id="et-${p.id}" data-etapa="${p.id}" ${pode?'':'disabled'} style="max-width:200px">${ETAPAS.map(e=>opt(e,e,p.etapa)).join('')}</select></div>
@@ -1462,6 +1474,7 @@ VIEW_FN.novo=function(){
     <input type="text" inputmode="decimal" class="money num" data-rub="${i}" data-rf="valor" value="${fmtInput(r.valor)}" placeholder="R$ 0,00" aria-label="Valor da rubrica">
     <label class="pdck" title="Marque se esta rubrica for de Pequenas Despesas"><input type="checkbox" data-rub="${i}" data-rf="pd" ${r.pd?'checked':''}><span>Pequenas Despesas</span></label>
     <button class="icon-btn" data-act="rub-del" data-i="${i}" ${d.rubricas.length<2?'disabled':''} aria-label="Remover rubrica">×</button>
+    <div class="rub-pago"><label class="pgck"><input type="checkbox" data-rub="${i}" data-rf="pago" ${r.pago?'checked':''}><span>Pago</span></label>${r.pago?`<label class="pgdl">Data do pagamento (opcional) <input type="date" class="pgdt" data-rub="${i}" data-rf="dataPag" value="${esc(r.dataPag||'')}"></label>`:''}</div>
     <div class="rub-alert${al.bad?' bad':''}" role="status">${al.html}</div></div>`;}).join('');
   const dems=[...new Set([...S.config.demandantes,d.demandante].filter(Boolean))];
   return `<div class="card">
@@ -1515,7 +1528,7 @@ function salvarForm(){
   d.localidades=d.localidades.filter(Boolean);
   d.rubricas=d.rubricas.filter(r=>+r.valor>0);
   d.rubricas.forEach(r=>{if(r.uf&&!d.localidades.includes(r.uf))r.uf='';});
-  d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;});
+  d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;if(r.pago!==true){delete r.pago;delete r.dataPag;}else if(!r.dataPag)delete r.dataPag;});
   d.notaResumo=String(d.notaResumo||'').trim().slice(0,120);
   d.ano=+d.ano;
   const novo=!d.id;
@@ -1780,7 +1793,7 @@ async function sincronizarEntrada(){
       q.docs.forEach(d=>{if(d.id==='@ajuste')ENT.ativo=(d.data()||{}).ativo!==false;else ENT.atual[d.id]=(d.data()||{}).nome;});mudou=true;
     }
     const want={};
-    if(ENT.ativo)S.equipe.forEach(u=>{if(u.papel==='admin')return;const l=u.usuario||(String(u.id).endsWith('@'+DOMINIO)?loginDe(u.id):'');if(loginValido(l)&&String(u.nome||'').trim())want[l]=String(u.nome).trim().slice(0,60);});
+    if(ENT.ativo)S.equipe.forEach(u=>{if(u.papel==='admin')return;const l=String(u.id).endsWith('@'+DOMINIO)?loginDe(u.id):'';if(loginValido(l)&&String(u.nome||'').trim())want[l]=String(u.nome).trim().slice(0,60);});
     const ops=[];
     Object.keys(want).forEach(l=>{if(ENT.atual[l]!==want[l])ops.push(['s',l,want[l]]);});
     Object.keys(ENT.atual).forEach(l=>{if(!(l in want))ops.push(['d',l]);});
@@ -1819,7 +1832,7 @@ function authScreen(mode,msg){
       <p class="hint" style="margin:14px 0 0">Esqueceu a senha ou ainda não tem usuário? Fale com a gestão.</p>`};
     })(),
     setup:{h:'Configuração inicial',p:'Este é o primeiro acesso ao sistema. Crie o usuário da gestão, que vai cadastrar o restante da equipe. Esta tela só aparece uma vez.',b:`${fld('nome','Seu nome','text')}${fld('usuario','Usuário (ex.: paulo.souza)','text','','username')}${fld('senha2','Senha (mínimo de 6 caracteres)','password','','new-password')}${fld('senha3','Repita a senha','password','','new-password')}<button class="btn primary" data-act="au-setup">Criar acesso da gestão</button>`},
-    semacesso:{h:'Acesso desativado',p:`O usuário ${us} não faz mais parte da equipe. Fale com a gestão.`,b:`<button class="btn primary" data-act="au-sair">Voltar</button>`},
+    semacesso:{h:'Acesso desativado',p:`O usuário ${us} (${esc(AUTH.email||'')}) não faz parte da equipe. Fale com a gestão.`,b:`<button class="btn primary" data-act="au-sair">Voltar</button>`},
     sobrindes:{h:'Área de brindes',p:`O usuário ${us} tem acesso apenas ao painel de brindes.`,b:`<a class="btn primary" href="brindes.html#painel" style="text-decoration:none;display:inline-block;text-align:center">Abrir o painel de brindes</a><button class="btn" data-act="au-sair" style="margin-top:8px">Sair</button>`},
     erro:{h:'Não foi possível conectar',p:esc(AUTH.msg),b:'<button class="btn primary" data-act="au-reload">Recarregar</button>'}
   }[mode];
@@ -2282,8 +2295,9 @@ function columns(data,{limit=0,h=230,W=680}={}){
 }
 VIEW_FN.relatorios=function(){
   if(UI.relTab==='resumo'&&can('orcamento'))return resumoView();
+  if(UI.relTab==='pagamentos')return pagamentosView();
   const base=relatorioGeral();
-  return can('orcamento')?`<div class="filters"><div class="seg" role="group" aria-label="Tela de relatórios"><button class="on" aria-pressed="true" data-act="rel-tab" data-t="geral">Relatório geral</button><button data-act="rel-tab" data-t="resumo">Resumo do orçamento</button></div></div>`+base:base;
+  return relTabs('geral')+base;
 };
 function relatorioGeral(){
   const rf=UI.rel,ano=S.anoAtivo,g=isGestor();
@@ -2419,6 +2433,66 @@ const mesesResumo=ano=>mesesAno(ano).slice(0,ano===+today().slice(0,4)?+today().
 function resumoSelAtual(ano){const s=UI.resumoSel;if(s==='ano'||(s&&String(s).startsWith(ano+'-')))return s;const ms=mesesResumo(ano);return ms[ms.length-1];}
 /* mês de pagamento de uma rubrica: o período dela ou, na falta, o mês de início do projeto */
 const mesPagRub=(p,r)=>r.periodo||((p.datas&&p.datas.inicio)||'').slice(0,7)||'';
+/* ---------- Colunas clicáveis (2.6): primeiro clique em ordem crescente, segundo em decrescente, terceiro volta ao normal ---------- */
+const ordTH=(tab,col,label,cls)=>{const o=UI.ord[tab]||{},on=o.c===col;return `<th${cls?` class="${cls}"`:''}${on?` aria-sort="${o.d>0?'ascending':'descending'}"`:''}><button type="button" class="th-ord${on?' on':''}" data-act="ord" data-t="${tab}" data-c="${col}" title="Ordenar por esta coluna">${label}<i aria-hidden="true">${on?(o.d>0?'▲':'▼'):'↕'}</i></button></th>`;};
+function ordArr(tab,list,keys){
+  const o=UI.ord[tab];if(!o||!o.c||!keys[o.c])return list;const k=keys[o.c];
+  return list.map((x,i)=>[x,i]).sort((a,b)=>{const x=k(a[0]),y=k(b[0]);
+    const r=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true});
+    return (r*o.d)||(a[1]-b[1]);}).map(z=>z[0]);
+}
+const KEYS_PROJ={nome:p=>p.nome||'',nat:p=>natsDoProjeto(p).map(n=>NATMAP[n].nome).join(', '),resp:p=>(p.responsaveis||[]).map(nome).join(', '),
+  etapa:p=>ETAPAS.indexOf(p.etapa),prog:p=>+p.progresso||0,evento:p=>p.datas.inicio||'9999',pend:p=>pendAbertas(p).length,valor:p=>valor(p)};
+/* ---------- Pagamento de cada rubrica (2.6): caixa "Pago" e data opcional ---------- */
+const pagoRub=r=>r.pago===true;
+const mesReal=(p,r)=>r.dataPag?String(r.dataPag).slice(0,7):mesPagRub(p,r);
+const projOrig=p=>S.projetos.find(x=>x.id===p.id)||p;
+const rubIdx=(p,r)=>projOrig(p).rubricas.indexOf(r);
+function pagoCelula(p,r,pode){
+  const ri=rubIdx(p,r);
+  if(!pode)return r.pago?`<span class="pill ok">Pago</span>${r.dataPag?` <span class="num" style="font-size:12.5px">${fd(r.dataPag)}</span>`:''}`:'<span class="muted">Não pago</span>';
+  return `<label class="pgck"><input type="checkbox" data-pago="${p.id}" data-ri="${ri}" ${r.pago?'checked':''} aria-label="Pago"><span>${r.pago?'Pago':'Não pago'}</span></label>${r.pago?`<input type="date" class="pgdt" data-pagodata="${p.id}" data-ri="${ri}" value="${esc(r.dataPag||'')}" aria-label="Data do pagamento (opcional)" title="Data do pagamento (opcional)">`:''}`;
+}
+function linhasPag(){
+  const rows=[];
+  projAno().filter(ativo).forEach(p=>p.rubricas.forEach(r=>{if(!(+r.valor>0))return;rows.push({p,r,mes:mesPagRub(p,r),nat:NATMAP[r.natureza].nome,pode:podeEditar(p)});}));
+  return rows;
+}
+function relTabs(ativa){
+  const b=(id,l)=>`<button ${ativa===id?'class="on" aria-pressed="true"':''} data-act="rel-tab" data-t="${id}">${l}</button>`;
+  return `<div class="filters"><div class="seg" role="group" aria-label="Tela de relatórios">${b('geral','Relatório geral')}${can('orcamento')?b('resumo','Resumo do orçamento'):''}${b('pagamentos','Pagamentos')}</div></div>`;
+}
+function pagamentosView(){
+  const f=UI.pg,hj=today().slice(0,7);
+  let rows=linhasPag();
+  const q=semAc(f.q);
+  rows=rows.filter(x=>(!f.sit||(f.sit==='pago'?x.r.pago:!x.r.pago))&&(!f.nat||x.r.natureza===f.nat)&&(!f.mes||x.mes===f.mes)&&(!q||semAc(x.p.nome).includes(q)));
+  const KEYS={nome:x=>x.p.nome,nat:x=>x.nat,mes:x=>x.mes||'9999',valor:x=>+x.r.valor||0,pago:x=>x.r.pago?1:0,data:x=>x.r.dataPag||'9999'};
+  rows=ordArr('pag',rows.sort((a,b)=>(a.mes||'9999').localeCompare(b.mes||'9999')||a.p.nome.localeCompare(b.p.nome,'pt-BR')),KEYS);
+  const tot=rows.reduce((a,x)=>a+(+x.r.valor||0),0),pg=rows.filter(x=>x.r.pago).reduce((a,x)=>a+(+x.r.valor||0),0);
+  const editaveis=linhasPag().filter(x=>x.pode&&!x.r.pago&&x.mes&&x.mes<hj);
+  return relTabs('pagamentos')+`<div class="strip">
+    <div><div class="l">Previsto${f.sit||f.nat||f.mes||f.q?' (filtrado)':''}</div><div class="v num">${compact(tot)}</div><div class="s">${rows.length} rubrica${rows.length===1?'':'s'}</div></div>
+    <div><div class="l">Pago</div><div class="v num" style="color:var(--ok)">${compact(pg)}</div><div class="s">${rows.filter(x=>x.r.pago).length} rubrica${rows.filter(x=>x.r.pago).length===1?'':'s'}</div></div>
+    <div><div class="l">Não pago</div><div class="v num">${compact(tot-pg)}</div><div class="s">${rows.filter(x=>!x.r.pago).length} rubrica${rows.filter(x=>!x.r.pago).length===1?'':'s'}</div></div>
+  </div>
+  <div class="filters">
+    <div class="seg">${segBtn('pg','sit','','Todas')}${segBtn('pg','sit','nao','Não pagas')}${segBtn('pg','sit','pago','Pagas')}</div>
+    <input type="search" placeholder="Buscar projeto" value="${esc(f.q)}" data-pgf="q" aria-label="Buscar projeto">
+    <select data-pgf="nat" aria-label="Natureza"><option value="">Todas as naturezas</option>${NAT.map(x=>opt(x.id,x.nome,f.nat)).join('')}</select>
+    <input type="month" data-pgf="mes" value="${esc(f.mes)}" aria-label="Mês previsto">
+    <button class="btn sm" data-act="pg-limpar">Limpar filtros</button>
+    ${editaveis.length?`<button class="btn sm" data-act="pg-vencidas" title="Marca como paga, sem data, cada rubrica não paga cujo mês previsto já passou">Marcar como pagas as de meses já passados (${editaveis.length})</button>`:''}
+  </div>
+  <div class="card" style="padding:6px 8px"><p class="hint" style="margin:6px 8px 4px">Marque a caixa quando a rubrica for paga. A data do pagamento é opcional: sem data, vale o mês previsto. O que está marcado como pago é o que aparece como Realizado no Resumo do orçamento.</p>
+  ${rows.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr>${ordTH('pag','nome','Projeto')}${ordTH('pag','nat','Natureza')}${ordTH('pag','mes','Mês previsto')}${ordTH('pag','valor','Valor','r')}${ordTH('pag','pago','Situação')}${ordTH('pag','data','Data do pagamento')}</tr></thead><tbody>
+  ${rows.map(x=>`<tr${x.r.pago?' class="pago"':''}><td><div class="pname">${esc(x.p.nome)}</div><div class="psub">${esc(x.p.demandante)}${x.r.obs?` &nbsp;·&nbsp; ${esc(x.r.obs)}`:''}</div></td>
+    <td><span class="nat"><i class="dot" style="background:${NATMAP[x.r.natureza].cor}"></i>${esc(x.nat)}</span></td><td class="num" style="white-space:nowrap">${x.mes?fmes(x.mes):'<span class="muted">sem mês</span>'}</td>
+    <td class="r num" style="font-weight:700">${brl2(x.r.valor)}</td><td>${x.pode?`<label class="pgck"><input type="checkbox" data-pago="${x.p.id}" data-ri="${rubIdx(x.p,x.r)}" ${x.r.pago?'checked':''} aria-label="Pago"><span>${x.r.pago?'Pago':'Não pago'}</span></label>`:(x.r.pago?'<span class="pill ok">Pago</span>':'<span class="muted">Não pago</span>')}</td>
+    <td>${x.r.pago?(x.pode?`<input type="date" class="pgdt" data-pagodata="${x.p.id}" data-ri="${rubIdx(x.p,x.r)}" value="${esc(x.r.dataPag||'')}" aria-label="Data do pagamento (opcional)">`:(x.r.dataPag?fd(x.r.dataPag):'—')):'—'}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="3">${rows.length} rubrica${rows.length===1?'':'s'}</td><td class="r num">${brl2(tot)}</td><td colspan="2">Pago: ${brl2(pg)}</td></tr></tfoot></table></div>`:'<div class="empty"><b>Nenhuma rubrica com estes filtros.</b>Mude os filtros ou limpe a busca.</div>'}</div>`;
+}
+
 function resumoDados(ano,mes,origem){
   const lim=mes||`${ano}-12`,sinal=o=>o.tipo==='reducao'?-o.valor:o.valor;
   const lanc=S.orcamento.filter(o=>o.ano===ano&&String(o.data||'').slice(0,7)<=lim);
@@ -2432,7 +2506,8 @@ function resumoDados(ano,mes,origem){
         /* só entram os eventos até o mês escolhido: o que acontece depois não aparece no relatório daquele mês */
         const rs=p.rubricas.filter(r=>{const m=mesPagRub(p,r);return r.natureza===n&&m&&m<=lim;});if(!rs.length)return;
         const v=rs.reduce((a,r)=>a+(+r.valor||0),0);
-        linhas.push({nat:n,nome:p.nome+(sd.nats.length>1?` (${TAGNAT[n]})`:''),origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:v,real:v});
+        const vp=rs.filter(r=>{const mr=pagoRub(r)&&mesReal(p,r);return mr&&mr<=lim;}).reduce((a,r)=>a+(+r.valor||0),0);
+        linhas.push({nat:n,nome:p.nome+(sd.nats.length>1?` (${TAGNAT[n]})`:''),origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:v,real:vp});
       });
     });
     linhas.sort((a,b)=>a.origem.localeCompare(b.origem,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
@@ -2440,7 +2515,9 @@ function resumoDados(ano,mes,origem){
   });
   const todas=montar('');
   projs.forEach(p=>p.rubricas.forEach(r=>{if(!mesPagRub(p,r))semMes++;}));
-  const rn=n=>todas.reduce((a,s)=>a+s.linhas.filter(l=>l.nat===n).reduce((b,l)=>b+l.real,0),0);
+  /* Realizado do item = tudo o que foi marcado como pago até o mês escolhido (data do pagamento, ou o mês previsto se não houver data) */
+  const rn=n=>projs.reduce((a,p)=>a+p.rubricas.filter(r=>{const mr=r.natureza===n&&pagoRub(r)&&mesReal(p,r);return mr&&mr<=lim;}).reduce((b,r)=>b+(+r.valor||0),0),0);
+  let aMarcar=0;projs.forEach(p=>p.rubricas.forEach(r=>{const m=mesPagRub(p,r);if(+r.valor>0&&!pagoRub(r)&&m&&m<=lim)aMarcar++;}));
   const A={promo:orcNat(l520,'promo'),direto:orcNat(l520,'direto'),cult:orcNat(l520,'inc_cultura'),esp:orcNat(l520,'inc_esporte')};
   const R={promo:rn('promo'),direto:rn('direto'),cult:rn('inc_cultura'),esp:rn('inc_esporte'),mobil:rn('mobilizacao')};
   const t520=l520.reduce((a,o)=>a+sinal(o),0),t550=l550.reduce((a,o)=>a+sinal(o),0),disc=A.promo+A.direto+A.cult+A.esp;
@@ -2459,7 +2536,7 @@ function resumoDados(ano,mes,origem){
   /* Publicidade (item 75.858.560) não é mexida pela gerência: só consta aqui, com o valor informado para o ano */
   const pub=publicidadeAno(ano)>0?{nome:'Publicidade · 75.858.560',aloc:publicidadeAno(ano),real:0,saldo:publicidadeAno(ano)}:null;
   const secoes=(origem?montar(origem):todas).filter(x=>x.linhas.length);
-  return{ano,mes:mes||'',origem:origem||'',semMes,rot:mes?`Posição até ${capital(fmes(mes))}`:`Ano de ${ano} completo`,itens,saldoTotal,pub,secoes};
+  return{ano,mes:mes||'',origem:origem||'',semMes,aMarcar,rot:mes?`Posição até ${capital(fmes(mes))}`:`Ano de ${ano} completo`,itens,saldoTotal,pub,secoes};
 }
 /* ---------- tela ---------- */
 const rsN=v=>Math.abs(v)<0.005?'-':Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -2486,7 +2563,7 @@ function resumoView(){
   const dems=[...new Set([...S.config.demandantes,...S.projetos.filter(p=>noAno(p,ano)).map(p=>p.demandante)].filter(Boolean))];
   const optsM=mesesAno(ano).map(k=>`<option value="${k}"${sel===k?' selected':''}>${capital(fmes(k))}</option>`).join('')+`<option value="ano"${sel==='ano'?' selected':''}>Ano todo (até dezembro)</option>`;
   const optsO=`<option value="">Todas</option>`+dems.map(x=>`<option value="${esc(x)}"${orig===x?' selected':''}>${esc(x)}</option>`).join('');
-  return `<div class="filters"><div class="seg" role="group" aria-label="Tela de relatórios"><button data-act="rel-tab" data-t="geral">Relatório geral</button><button class="on" aria-pressed="true" data-act="rel-tab" data-t="resumo">Resumo do orçamento</button></div></div>
+  return relTabs('resumo')+`
   <div class="card" style="padding:14px 16px"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
     <div><b>Resumo do orçamento ${ano}</b><div class="muted" style="font-size:13px">${esc(d.rot)}${orig?`, origem ${esc(orig)}`:''}. O mesmo quadro da apresentação mensal, de qualquer mês do ano.</div></div>
     <span style="margin-left:auto" class="row tight">
@@ -2499,11 +2576,12 @@ function resumoView(){
       <button class="btn sm" data-act="rs-csv">Extrato do ano (planilha)</button></div>
     ${isGestor()?`<div class="row tight" style="margin-top:10px;font-size:13px;flex-wrap:wrap"><label class="muted" style="margin:0" for="rs-pub">Publicidade, item 75.858.560, orçado em ${ano} (só aparece neste relatório)</label><input type="text" inputmode="decimal" class="money num" id="rs-pub" value="${publicidadeAno(ano)?fmtInput(publicidadeAno(ano)):''}" placeholder="R$ 0,00" style="width:170px"><button class="btn sm" data-act="rs-pub">Salvar</button></div>`:''}
     ${d.itens.some(x=>x.aviso)?`<div class="note" style="margin-top:10px">Parte do valor do item 75.858.520 ainda não foi discriminada (linha marrom na tabela). Em Orçamento, use "Discriminar" em cada lançamento para dizer quanto é Ação promocional, Patrocínio direto e Patrocínio incentivado (cultura e esporte).</div>`:''}
+    ${d.aMarcar?`<div class="note" style="margin-top:10px">${d.aMarcar} rubrica${d.aMarcar>1?'s':''} com pagamento previsto até este mês ainda não ${d.aMarcar>1?'estão marcadas':'está marcada'} como paga${d.aMarcar>1?'s':''}, e por isso não ${d.aMarcar>1?'entram':'entra'} no Realizado. Marque em <button class="link" data-act="rel-tab" data-t="pagamentos">Relatórios, Pagamentos</button>.</div>`:''}
     ${d.semMes?`<div class="note" style="margin-top:10px">${d.semMes} rubrica${d.semMes>1?'s':''} de projetos não tem${d.semMes>1?'m':''} mês de pagamento (nem data de início no projeto) e por isso não aparece${d.semMes>1?'m':''} no Resumo. Preencha o período da rubrica no projeto.</div>`:''}
     ${orig?`<div class="note" style="margin-top:10px">Com uma origem escolhida, o quadro mostra só as listas de projetos dela. O quadro de itens (orçamento) não é dividido por origem.</div>`:''}
   </div>
   <div class="rs-stage" id="rs-stage">${resumoSlideHTML(d)}</div>
-  <p class="hint" style="margin:8px 0 0">A estrutura é a mesma da tela Orçamento: item 75.858.520 (Ação promocional e Patrocínio, que se divide em direto e incentivado, este em cultura e esporte) e item 75.826.550 (Mobilização). Alocado é o orçamento lançado (inicial mais aumentos, como reforços, menos reduções); o item 520 só aparece aberto quando discriminado. Realizado é tudo o que tem o mês de pagamento já chegado, até o mês escolhido; o saldo é a diferença. As listas de projetos mostram só os eventos até o mês escolhido. A origem é a área demandante do projeto.</p>`;
+  <p class="hint" style="margin:8px 0 0">A estrutura é a mesma da tela Orçamento: item 75.858.520 (Ação promocional e Patrocínio, que se divide em direto e incentivado, este em cultura e esporte) e item 75.826.550 (Mobilização). Alocado é o orçamento lançado (inicial mais aumentos, como reforços, menos reduções); o item 520 só aparece aberto quando discriminado. Realizado é tudo o que foi marcado como pago (em Relatórios, Pagamentos) até o mês escolhido, pela data do pagamento ou, sem data, pelo mês previsto; o saldo é a diferença. As listas de projetos mostram só os eventos até o mês escolhido. A origem é a área demandante do projeto.</p>`;
 }
 function resumoZoom(){
   const st=$('#rs-stage');if(!st)return;const sl=st.querySelector('.rs-slide');if(!sl)return;
@@ -2661,8 +2739,8 @@ function csvProjetos(){
   download(`projetos-${S.anoAtivo}.csv`,'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');
 }
 function csvRubricas(){
-  const head=['Projeto','Etapa','Área demandante','Natureza','Localidade','Período','Origem','Valor','Pequenas Despesas'];
-  const rows=[];projAno().forEach(p=>p.rubricas.forEach(r=>rows.push([p.nome,p.etapa,p.demandante,NATMAP[r.natureza].nome,r.uf||'Todas',r.periodo,r.obs,numBR(r.valor),r.pd?'Sim':'Não'])));
+  const head=['Projeto','Etapa','Área demandante','Natureza','Localidade','Período','Origem','Valor','Pequenas Despesas','Pago','Data do pagamento'];
+  const rows=[];projAno().forEach(p=>p.rubricas.forEach(r=>rows.push([p.nome,p.etapa,p.demandante,NATMAP[r.natureza].nome,r.uf||'Todas',r.periodo,r.obs,numBR(r.valor),r.pd?'Sim':'Não',r.pago?'Sim':'Não',r.dataPag?fd(r.dataPag):''])));
   download(`rubricas-${S.anoAtivo}.csv`,'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');
 }
 
@@ -2856,6 +2934,11 @@ async function gerarPPT(){
    SISTEMA: notas da versão, log de alterações, backups e administração
    ===================================================================== */
 const NOTAS=[
+  {v:'2.6',data:'30/11/2026',titulo:'Pago e não pago em cada rubrica, colunas clicáveis',itens:[
+    'Cada rubrica ganhou a caixa Pago. Ao marcar, aparece a data do pagamento, que é opcional (sem data, vale o mês previsto). Dá para marcar no formulário do projeto, na ficha do projeto ou na nova aba Pagamentos, em Relatórios, que lista todas as rubricas do ano com filtros (Todas, Não pagas, Pagas), busca por projeto, natureza e mês.',
+    'O Realizado do Resumo do orçamento passou a ser exatamente o que está marcado como pago, até o mês escolhido (pela data do pagamento ou, sem data, pelo mês previsto). Rubricas ainda não marcadas não entram no Realizado, e o Resumo avisa quantas faltam marcar. Na aba Pagamentos, o botão "Marcar como pagas as de meses já passados" faz a marcação de uma vez para quem já tinha tudo pago.',
+    'As listas do Painel, de Projetos e de Pagamentos têm cabeçalhos clicáveis, como no Excel: clique em Projeto, Natureza, Etapa, Valor e outros para ordenar; um segundo clique inverte; o terceiro volta à ordem normal.',
+    'Login por avatar: a chave do avatar passou a vir do usuário real de entrada (o e-mail do cadastro), e a tela "Acesso desativado" mostra o usuário usado, para facilitar achar o problema.']},
   {v:'2.5',data:'30/11/2026',titulo:'Tela de entrada com nomes',itens:[
     'A primeira tela agora mostra a equipe em avatares (círculo com as iniciais e o nome). A pessoa toca no próprio nome e digita só a senha, sem precisar lembrar o usuário. O aparelho lembra o último nome escolhido; "Não sou eu" volta à lista.',
     'Quem não estiver na lista (ou entrar com a matrícula) usa "Entrar com outro usuário ou matrícula". O administrador do sistema nunca aparece na lista.',
@@ -3489,6 +3572,14 @@ const ACT={
 };
 Object.assign(ACT,AUTH_ACT,ACT_SIS,{
   'rel-tab':t=>{UI.relTab=t.dataset.t;render();},
+  ord:t=>{const tab=t.dataset.t,c=t.dataset.c,o=UI.ord[tab];
+    if(!o||o.c!==c)UI.ord[tab]={c,d:1};else if(o.d===1)UI.ord[tab]={c,d:-1};else delete UI.ord[tab];renderView();},
+  'pg-limpar':()=>{UI.pg={sit:'',nat:'',q:'',mes:''};renderView();},
+  'pg-vencidas':()=>{const hj=today().slice(0,7),rows=linhasPag().filter(x=>x.pode&&!x.r.pago&&x.mes&&x.mes<hj);if(!rows.length)return;
+    if(!confirm(`Marcar ${rows.length} rubrica${rows.length>1?'s':''} como paga${rows.length>1?'s':''}? São as não pagas cujo mês previsto já passou. Fica sem data de pagamento (vale o mês previsto) e dá para desmarcar uma a uma depois.`))return;
+    const por={};rows.forEach(x=>{x.r.pago=true;por[x.p.id]=(por[x.p.id]||0)+1;});
+    Object.keys(por).forEach(id=>log(proj(id),`${por[id]} rubrica${por[id]>1?'s':''} marcada${por[id]>1?'s':''} como paga${por[id]>1?'s':''} (meses já passados)`));
+    persist();render();toast(`${rows.length} rubrica${rows.length>1?'s':''} marcada${rows.length>1?'s':''} como paga${rows.length>1?'s':''}`);},
   'rs-full':()=>{const st=$('#rs-stage');if(!st)return;if(document.fullscreenElement){document.exitFullscreen();return;}(st.requestFullscreen?st.requestFullscreen():Promise.reject()).catch(()=>toast('Seu navegador não abriu a tela cheia'));},
   'rs-pub':()=>{if(!isGestor())return;const v=parseValor(($('#rs-pub')||{}).value||'')||0,ano=S.anoAtivo,c=Object.assign({},S.config.publicidade||{});
     if(v>0)c[ano]=v;else delete c[ano];S.config.publicidade=c;persist();renderView();toast(v>0?'Valor da publicidade salvo':'Valor da publicidade removido');},
@@ -3524,6 +3615,8 @@ function onField(e){
         if(max<=0){r.pd=false;toast(`Sem saldo de Pequenas Despesas em ${fmes(ym)}`);}
         else if((+r.valor||0)>max){r.valor=max;toast(`Valor travado em ${brl2(max)}, o saldo de Pequenas Despesas em ${fmes(ym)}`);}}
       renderView();return;}
+    if(ds.rf==='pago'){if(e.type!=='change')return;if(t.checked)r.pago=true;else{delete r.pago;delete r.dataPag;}renderView();return;}
+    if(ds.rf==='dataPag'){if(e.type==='change'||e.type==='input'){if(t.value)r.dataPag=t.value;else delete r.dataPag;}return;}
     if(ds.rf==='valor'){r.valor=parseValor(t.value);
       if(r.pd){const max=maxPD(d,i);if(r.valor>max){r.valor=max;t.value=fmtInput(max);toast(`Limite de Pequenas Despesas: máximo de ${brl2(max)} em ${fmes(mesRub(d,r))}`);}}
       if(e.type==='change')t.value=fmtInput(r.valor);}
@@ -3538,6 +3631,13 @@ function onField(e){
   if(ds.prod!==undefined&&e.type==='change'){const p=proj(ds.prod);if(!p||!podeEditar(p)||!PRODMAP[t.value])return;const pa=prodDe(p);if(t.value===pa)return;log(p,`Status de produção alterado de ${PRODMAP[pa].n} para ${PRODMAP[t.value].n}`);p.producao=t.value;persist();render();toast('Status de produção atualizado');return;}
   if(ds.filter!==undefined){UI.f[ds.filter]=t.value;if(ds.filter==='q'){const l=$('#plist');if(l)l.innerHTML=projList();}else if(e.type==='change')renderView();return;}
   if(ds.pnf!==undefined&&e.type==='change'){UI.pn[ds.pnf]=t.value;renderView();return;}
+  if(ds.pgf!==undefined){UI.pg[ds.pgf]=t.value;if(ds.pgf==='q'){if(e.type==='input'){clearTimeout(UI._pgT);UI._pgT=setTimeout(()=>{const a=$('#view');if(a){const pos=t.selectionStart;renderView();const n=$('[data-pgf="q"]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}}},250);}}else if(e.type==='change')renderView();return;}
+  if(ds.pago!==undefined&&e.type==='change'){const p=proj(ds.pago);if(!p||!podeEditar(p))return;const r=p.rubricas[+ds.ri];if(!r)return;
+    if(t.checked)r.pago=true;else{delete r.pago;delete r.dataPag;}
+    log(p,`${NATMAP[r.natureza].nome} de ${brl2(r.valor)}: ${t.checked?'marcada como paga':'marcada como não paga'}`);persist();render();return;}
+  if(ds.pagodata!==undefined&&e.type==='change'){const p=proj(ds.pagodata);if(!p||!podeEditar(p))return;const r=p.rubricas[+ds.ri];if(!r||!r.pago)return;
+    if(t.value)r.dataPag=t.value;else delete r.dataPag;
+    log(p,`${NATMAP[r.natureza].nome} de ${brl2(r.valor)}: ${t.value?'data do pagamento '+fd(t.value):'data do pagamento removida'}`);persist();render();return;}
   if(ds.calf!==undefined){if(ds.calf==='q'){UI.calf.q=t.value;const b=$('#prog-body');if(b)b.innerHTML=progBody();const c=$('#prog-clear');if(c)c.hidden=!filtrosAtivos();return;}
     if(e.type!=='change')return;UI.calf[ds.calf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
   if(ds.rel!==undefined&&e.type==='change'){UI.rel[ds.rel]=t.value;if(ds.rel==='per'&&t.value==='mes'&&!UI.rel.mes)UI.rel.mes=(S.anoAtivo===+today().slice(0,4)?today().slice(0,7):S.anoAtivo+'-12');renderView();return;}
