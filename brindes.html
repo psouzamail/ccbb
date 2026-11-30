@@ -118,6 +118,16 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:10px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:90;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .login{max-width:380px;margin:60px auto}
+.login.wide{max-width:560px}
+.avt{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;color:#fff;font-weight:800;font-size:19px;letter-spacing:.02em;flex:none}
+.avt.g{width:84px;height:84px;font-size:28px}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px 6px;max-height:52vh;overflow:auto;margin:2px -6px;padding:2px 6px}
+.av-btn{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:2px solid transparent;border-radius:14px;padding:10px 4px;cursor:pointer;color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:1.2;text-align:center}
+.av-btn[hidden]{display:none}
+.av-btn span:last-child{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.av-btn:hover,.av-btn:focus-visible{background:var(--azul-soft);border-color:var(--azul);outline:none}
+.av-sel{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:17px;text-align:center}
+.lnk-b{background:none;border:0;padding:0;color:var(--azul-ink);font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left;align-self:flex-start}
 .ped{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);margin-bottom:12px}
 .ped.novo{border-left:5px solid var(--amarelo)}.ped.aceito{border-left:5px solid var(--azul)}
 .ped h3{font-size:15px}
@@ -655,15 +665,48 @@ function fecharModal(){const m=$('#modal');if(m)m.remove();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharModal();});
 
 /* ---------- login ---------- */
+/* Tela de entrada com avatares: lê os nomes de login_entrada (mantida pelo sistema de projetos). Sem lista, pede usuário e senha como antes */
+const LG={lista:null,sel:'',manual:false};
+const AV_COR=['#0038A8','#1B4DB8','#2A5BD7','#00205B','#0F6FC6','#3A4FB8','#1D6F8B','#4B3FA8'];
+const iniciais=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);return p.length?(p[0][0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase():'?';};
+const avCor=n=>{let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))>>>0;return AV_COR[h%AV_COR.length];};
+const avatarH=(n,g)=>`<span class="avt${g?' g':''}" style="background:${avCor(n)}" aria-hidden="true">${esc(iniciais(n))}</span>`;
+async function carregarEntrada(){
+  LG.lista=[];LG.sel='';LG.manual=false;
+  try{
+    const q=await F.getDocs(F.collection(db,'login_entrada'));
+    let ativo=true;const l=[];
+    q.docs.forEach(d=>{const x=d.data()||{};if(d.id==='@ajuste'){if(x.ativo===false)ativo=false;return;}if(/^[a-z0-9._-]{3,30}$/.test(d.id)&&typeof x.nome==='string'&&x.nome.trim())l.push({u:d.id,nome:x.nome.trim()});});
+    if(ativo)LG.lista=l.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  }catch(e){}
+  let ult='';try{ult=localStorage.getItem('bb_ult_usuario')||'';}catch(e){}
+  if(ult&&LG.lista.some(x=>x.u===ult))LG.sel=ult;
+}
 function telaLogin(msg=''){
   MODO='login';document.title='Brindes (equipe) | BB Asset';
-  $('#app').innerHTML=`<div class="top">${marca()}<h1>Brindes · equipe</h1><span class="sp"></span><a href="${location.pathname}${location.search}">Ir ao formulário</a></div>
+  const topo=`<div class="top">${marca()}<h1>Brindes · equipe</h1><span class="sp"></span><a href="${location.pathname}${location.search}">Ir ao formulário</a></div>`;
+  if(LG.lista===null){$('#app').innerHTML=`${topo}<div class="login"><div class="card"><div class="empty">Carregando…</div></div></div>`;carregarEntrada().then(()=>{if(MODO==='login'&&!usuarioAtual)telaLogin(msg);});return;}
+  const alerta=msg?`<div class="alert bad">${esc(msg)}</div>`:'';
+  const x=LG.lista.length&&!LG.manual&&LG.sel?LG.lista.find(y=>y.u===LG.sel):null;
+  if(LG.lista.length&&!LG.manual&&!x){
+    $('#app').innerHTML=`${topo}<div class="login wide"><div class="card stack" id="lg-lista"><h2>Quem é você?</h2><p class="muted" style="margin:0">Toque no seu nome e digite a senha.</p>${alerta}
+    ${LG.lista.length>8?`<div class="field"><label for="lg-busca">Buscar nome</label><input id="lg-busca" type="search" autocomplete="off"></div>`:''}
+    <div class="av-grid">${LG.lista.map(y=>`<button type="button" class="av-btn" data-act="lg-pick" data-u="${esc(y.u)}" data-n="${esc(semAc(y.nome))}">${avatarH(y.nome)}<span>${esc(y.nome)}</span></button>`).join('')}</div>
+    <button type="button" class="lnk-b" data-act="lg-manual">Entrar com outro usuário ou matrícula</button></div></div>`;
+    return;}
+  if(x){
+    $('#app').innerHTML=`${topo}<div class="login"><form class="card stack" id="lg" novalidate><h2>Entrar</h2><p class="muted" style="margin:0">Digite sua senha.</p>${alerta}
+    <div class="av-sel">${avatarH(x.nome,1)}<b>${esc(x.nome)}</b></div><input type="text" id="lg-u" value="${esc(x.u)}" autocomplete="username" style="display:none" tabindex="-1" aria-hidden="true">
+    <div class="field"><label for="lg-s">Senha</label><input type="password" id="lg-s" autocomplete="current-password"></div>
+    <button class="btn primary" type="submit">Entrar</button><button type="button" class="lnk-b" data-act="lg-trocar">Não sou eu</button></form></div>`;
+    const f=$('#lg-s');if(f)f.focus();return;}
+  $('#app').innerHTML=`${topo}
   <div class="login"><form class="card stack" id="lg" novalidate><h2>Entrar</h2>
     <p class="muted" style="margin:0">Use o mesmo usuário e senha do sistema de projetos.</p>
-    ${msg?`<div class="alert bad">${esc(msg)}</div>`:''}
+    ${alerta}
     <div class="field"><label for="lg-u">Usuário</label><input type="text" id="lg-u" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <div class="field"><label for="lg-s">Senha</label><input type="password" id="lg-s" autocomplete="current-password"></div>
-    <button class="btn primary" type="submit">Entrar</button></form></div>`;
+    <button class="btn primary" type="submit">Entrar</button>${LG.lista.length?'<button type="button" class="lnk-b" data-act="lg-lista">Voltar para a lista de nomes</button>':''}</form></div>`;
 }
 function telaSemAcesso(){
   MODO='login';
@@ -674,6 +717,7 @@ async function entrar(u,s){
   u=normLogin(u);
   if(!/^[a-z0-9._-]{3,30}$/.test(u)||!s)return telaLogin('Informe o usuário e a senha.');
   try{const sn=await F.getDoc(F.doc(db,'login_alias',u));if(sn.exists()){const r=(sn.data()||{}).usuario;if(typeof r==='string'&&/^[a-z0-9._-]{3,30}$/.test(r))u=r;}}catch(e){}
+  if(LG.sel&&!LG.manual&&u===LG.sel){try{localStorage.setItem('bb_ult_usuario',u);}catch(e){}}
   try{await A.signInWithEmailAndPassword(auth,loginEmail(u),s);}
   catch(e){telaLogin(({'auth/invalid-credential':'Usuário ou senha incorretos.','auth/wrong-password':'Senha incorreta.','auth/user-not-found':'Usuário ou senha incorretos.','auth/too-many-requests':'Muitas tentativas seguidas. Aguarde alguns minutos.','auth/network-request-failed':'Sem conexão com o Firebase.'})[e&&e.code]||'Não foi possível entrar. Tente de novo.');}
 }
@@ -813,7 +857,7 @@ function modalSimples({titulo,texto,campos,botao,perigo,onOk}){
    ====================================================================== */
 const ES={q:'',cat:'',baixo:false,arq:false};
 const INV={aberto:false,base:{},cont:{},ini:0,q:''};
-const MV={tipo:'',q:''};
+const MV={tipo:'',q:'',sel:new Set()};
 
 function itensFiltrados(){
   const q=semAc(ES.q);
@@ -984,13 +1028,21 @@ function movsFiltrados(){const q=semAc(MV.q);return S.mov.filter(m=>(!MV.tipo||m
 function viewMov(){
   return `<div class="card"><h2>Movimentações <small>últimas ${S.mov.length}${S.mov.length>=600?' (as mais antigas estão no Excel de backup)':''}</small></h2><div class="row" style="margin-bottom:12px">
     <input type="search" data-busca="mov" placeholder="Buscar…" value="${esc(MV.q)}" style="max-width:260px" aria-label="Buscar movimentação"><select data-mv="tipo" style="width:auto" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.entries(TIPO_MOV).map(([k,v])=>`<option value="${k}"${MV.tipo===k?' selected':''}>${v[0]}</option>`).join('')}</select>
-    <span style="flex:1"></span><button class="btn" data-act="xls-mov">Excel</button></div><div class="tbl-wrap" id="lista-mov">${tabelaMov()}</div></div>`;
+    <span style="flex:1"></span>${ehGestor()?`<button class="btn danger" id="mv-del" data-act="mov-excluir" ${MV.sel.size?'':'disabled'}>Excluir selecionadas (${MV.sel.size})</button>`:''}<button class="btn" data-act="xls-mov">Excel</button></div><div class="tbl-wrap" id="lista-mov">${tabelaMov()}</div></div>`;
 }
 function tabelaMov(){
   const l=movsFiltrados();if(!l.length)return '<div class="empty">Nenhuma movimentação.</div>';
-  return `<table class="tbl"><thead><tr><th>Data</th><th>Tipo</th><th>Brinde</th><th class="r">Qtd</th><th class="r">Saldo</th><th>Detalhe</th><th>Por</th></tr></thead><tbody>${l.map(m=>{const [r,c]=TIPO_MOV[m.tipo]||[m.tipo,'neutral'];
-    return `<tr><td class="num" style="white-space:nowrap">${fdh(m.em)}</td><td><span class="pill ${c}">${r}</span></td><td>${esc(m.itemNome)}</td><td class="r num"><b>${m.qtd>0?'+':''}${nf(m.qtd)}</b></td><td class="r num">${nf(m.antes)} → ${nf(m.depois)}</td>
+  const g=ehGestor(),todas=l.length&&l.every(m=>MV.sel.has(m.id));
+  return `<table class="tbl"><thead><tr>${g?`<th style="width:34px"><input type="checkbox" data-mvall ${todas?'checked':''} aria-label="Selecionar todas as movimentações da lista"></th>`:''}<th>Data</th><th>Tipo</th><th>Brinde</th><th class="r">Qtd</th><th class="r">Saldo</th><th>Detalhe</th><th>Por</th></tr></thead><tbody>${l.map(m=>{const [r,c]=TIPO_MOV[m.tipo]||[m.tipo,'neutral'];
+    return `<tr>${g?`<td><input type="checkbox" data-mvsel="${esc(m.id)}" ${MV.sel.has(m.id)?'checked':''} aria-label="Selecionar movimentação"></td>`:''}<td class="num" style="white-space:nowrap">${fdh(m.em)}</td><td><span class="pill ${c}">${r}</span></td><td>${esc(m.itemNome)}</td><td class="r num"><b>${m.qtd>0?'+':''}${nf(m.qtd)}</b></td><td class="r num">${nf(m.antes)} → ${nf(m.depois)}</td>
     <td>${[m.cod,m.setor,m.dependencia,m.obs].filter(Boolean).map(esc).join(' · ')}</td><td>${esc(loginDe(m.por))}</td></tr>`;}).join('')}</tbody></table>`;
+}
+
+/* excluir movimentações (por exemplo, as de teste). O estoque atual dos brindes não muda; antes de apagar, guarda-se um backup completo */
+function atualizarMvBotao(){const b=$('#mv-del');if(b){b.disabled=!MV.sel.size;b.textContent=`Excluir selecionadas (${MV.sel.size})`;}}
+async function excluirMovs(ids){
+  await salvarBackup('antes-excluir-mov','Antes de excluir movimentações',await coletarTudo());
+  for(let i=0;i<ids.length;i+=400){const b=F.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(dref('brindes_mov',id)));await b.commit();}
 }
 
 /* ======================================================================
@@ -1114,7 +1166,11 @@ const ACT={
   aba:t=>{S.aba=t.dataset.k;renderPainel();window.scrollTo(0,0);},
   fp:t=>{S.fp=t.dataset.k;S.qp='';renderPainel(true);},
   fechar:()=>fecharModal(),
-  sair:async()=>{pararDados();try{await A.signOut(auth);}catch(e){}telaLogin();},
+  sair:async()=>{pararDados();try{await A.signOut(auth);}catch(e){}LG.lista=null;telaLogin();},
+  'lg-pick':t=>{LG.sel=t.dataset.u;telaLogin();},
+  'lg-trocar':()=>{LG.sel='';try{localStorage.removeItem('bb_ult_usuario');}catch(e){}telaLogin();},
+  'lg-manual':()=>{LG.manual=true;LG.sel='';telaLogin();},
+  'lg-lista':()=>{LG.manual=false;telaLogin();},
   aceitar:t=>modalAceitar(S.pedidos.find(p=>p.id===t.dataset.id)),
   'aceitar-ok':t=>confirmarAceite(t.dataset.id,t),
   recusar:t=>{const p=S.pedidos.find(x=>x.id===t.dataset.id);modalSimples({titulo:`Recusar pedido ${esc(p.cod)}`,texto:`${esc(p.nome)}. Nada muda no estoque.`,campos:`<div class="field"><label for="rc-m">Motivo (aparece na mensagem para a pessoa)</label><input type="text" id="rc-m" maxlength="200"></div>`,botao:'Recusar pedido',perigo:true,onOk:async()=>{await recusarPedido(p,$('#rc-m').value.trim());toast('Pedido recusado');}});},
@@ -1130,6 +1186,9 @@ const ACT={
   'inv-desc':()=>modalSimples({titulo:'Descartar contagem',texto:'A contagem digitada será apagada. O estoque não muda.',botao:'Descartar',perigo:true,onOk:async()=>{invDescartar();renderPainel();}}),
   'inv-aplicar':()=>modalAplicarInv(),
   'xls-estoque':()=>baixarXlsx(`brindes-estoque-${sufixo()}.xlsx`,[abaEstoque()]),
+  'mov-excluir':()=>{if(!ehGestor())return;const ids=[...MV.sel].filter(id=>S.mov.some(m=>m.id===id));if(!ids.length)return;const n=ids.length,pl=n>1;
+    modalSimples({titulo:`Excluir ${n} movimentaç${pl?'ões':'ão'}`,texto:`${pl?'Essas movimentações saem':'Essa movimentação sai'} do histórico. <b>O estoque atual dos brindes não muda</b>: as quantidades continuam como estão. Se os testes alteraram o estoque, acerte depois pelo inventário. Antes de excluir, o sistema guarda um backup completo, que dá para restaurar.`,botao:`Excluir ${n}`,perigo:true,
+      onOk:async()=>{await excluirMovs(ids);MV.sel=new Set();toast(`${n} movimentaç${pl?'ões excluídas':'ão excluída'}`);}});},
   'xls-mov':()=>baixarXlsx(`brindes-movimentacoes-${sufixo()}.xlsx`,[abaMov(movsFiltrados())]),
   'rel-ap':()=>{const de=$('#r-de').value,ate=$('#r-ate').value;if(!de||!ate||de>ate){toast('Confira as datas do período');return;}REL.de=de;REL.ate=ate;renderPainel(true);},
   'xls-rel':()=>{const d=dadosRel();baixarXlsx(`brindes-relatorio-${REL.de}_a_${REL.ate}.xlsx`,[
@@ -1153,6 +1212,7 @@ const ACT={
 function ligarPainel(){
   const app=$('#app');
   document.addEventListener('click',e=>{if(MODO==='form')return;const t=e.target.closest('[data-act]');if(!t||!ACT[t.dataset.act])return;e.preventDefault();Promise.resolve(ACT[t.dataset.act](t)).catch(er=>{console.error(er);toast(erroMsg(er));});});
+  document.addEventListener('input',e=>{if(e.target.id!=='lg-busca')return;const q=semAc(e.target.value);$$('.av-btn').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q);});});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter&&ACT[e.target.dataset.enter]){e.preventDefault();ACT[e.target.dataset.enter](e.target);}});
   document.addEventListener('input',e=>{
     if(MODO!=='painel')return;const t=e.target,b=t.dataset.busca;
@@ -1164,7 +1224,9 @@ function ligarPainel(){
   });
   document.addEventListener('change',e=>{
     if(MODO!=='painel')return;const t=e.target;
-    if(t.dataset.es){if(t.dataset.es==='cat')ES.cat=t.value;else ES[t.dataset.es]=t.checked;renderPainel(true);}
+    if(t.dataset.mvsel!==undefined){t.checked?MV.sel.add(t.dataset.mvsel):MV.sel.delete(t.dataset.mvsel);atualizarMvBotao();const h=$('[data-mvall]');if(h){const l=movsFiltrados();h.checked=!!l.length&&l.every(m=>MV.sel.has(m.id));}}
+    else if(t.dataset.mvall!==undefined){movsFiltrados().forEach(m=>t.checked?MV.sel.add(m.id):MV.sel.delete(m.id));$('#lista-mov').innerHTML=tabelaMov();atualizarMvBotao();}
+    else if(t.dataset.es){if(t.dataset.es==='cat')ES.cat=t.value;else ES[t.dataset.es]=t.checked;renderPainel(true);}
     else if(t.dataset.mv){MV[t.dataset.mv]=t.value;renderPainel(true);}
   });
   document.addEventListener('submit',e=>{if(e.target.id==='lg'){e.preventDefault();entrar($('#lg-u').value,$('#lg-s').value);}});
