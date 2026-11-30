@@ -2317,9 +2317,10 @@ function resumoDados(ano,mes,origem){
     const linhas=[];
     projs.forEach(p=>{
       if(filtro&&(p.demandante||'')!==filtro)return;
-      const rs=p.rubricas.filter(r=>verbaDeNat(r.natureza)===sd.verba&&(!mes||mesRub(p,r)<=mes));
+      /* Alocado é o valor do ano todo (não muda de mês para mês); Realizado é o que foi pago até o mês escolhido */
+      const rs=p.rubricas.filter(r=>verbaDeNat(r.natureza)===sd.verba);
       if(!rs.length)return;
-      linhas.push({nome:p.nome,origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:rs.reduce((a,r)=>a+(+r.valor||0),0),real:rs.reduce((a,r)=>a+(+r.pago||0),0)});
+      linhas.push({nome:p.nome,origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:rs.reduce((a,r)=>a+(+r.valor||0),0),real:rs.filter(r=>!mes||mesRub(p,r)<=mes).reduce((a,r)=>a+(+r.pago||0),0)});
     });
     linhas.sort((a,b)=>a.origem.localeCompare(b.origem,'pt-BR')||a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
     return Object.assign({},sd,{linhas,aloc:linhas.reduce((a,l)=>a+l.aloc,0),real:linhas.reduce((a,l)=>a+l.real,0)});
@@ -2371,7 +2372,7 @@ function resumoView(){
     ${orig?`<div class="note" style="margin-top:10px">Com uma origem escolhida, o quadro mostra só as listas de projetos dela. O quadro de verbas (orçamento) não é dividido por origem.</div>`:''}
   </div>
   <div class="rs-stage" id="rs-stage">${resumoSlideHTML(d)}</div>
-  <p class="hint" style="margin:8px 0 0">Alocado nas linhas dos projetos é o valor das rubricas; Realizado é o valor pago informado em cada rubrica. Os totais por verba usam o orçamento lançado na tela Orçamento (inicial mais aumentos, como reforços, menos reduções). A posição de cada mês conta os lançamentos do Orçamento até a data e as rubricas até o mês de pagamento previsto. A origem é a área demandante do projeto.</p>`;
+  <p class="hint" style="margin:8px 0 0">Alocado nas linhas dos projetos é o valor das rubricas; Realizado é o valor pago informado em cada rubrica. Os totais por verba usam o orçamento lançado na tela Orçamento (inicial mais aumentos, como reforços, menos reduções). Em cada mês, o Alocado do orçamento conta os lançamentos até a data (só sobe com aumentos, como um RePac) e o Realizado conta o que foi pago até aquele mês; o saldo é a diferença. Nas linhas dos projetos, o Alocado é o do ano todo. A origem é a área demandante do projeto.</p>`;
 }
 function resumoZoom(){
   const st=$('#rs-stage');if(!st)return;const sl=st.querySelector('.rs-slide');if(!sl)return;
@@ -2725,7 +2726,7 @@ const NOTAS=[
     'Nova aba Resumo em Relatórios (para quem tem acesso ao Orçamento): o mesmo quadro da apresentação mensal, com o orçamento de Patrocínio Direto, Promoção, Mobilização, Lei Incentivo Fiscal (alocado, realizado e saldo) e a lista de projetos de cada verba.',
     'Alocado é o que está lançado na tela Orçamento (inicial mais aumentos, como os reforços RePac, menos reduções). Nas linhas dos projetos, Alocado é o valor das rubricas e Realizado é o valor pago, informado no campo novo "Valor pago" de cada rubrica.',
     'Cada projeto aparece com a sua origem, a área demandante (MKT, COMERCIAL, COLIGADA...). Dá para filtrar por origem.',
-    'Qualquer mês do ano: escolha o mês e o quadro mostra a posição até aquele mês, calculada com os dados do ano inteiro. Também baixa o mês em PowerPoint vertical, todos os meses de uma vez e o extrato do ano em planilha.',
+    'Qualquer mês do ano: escolha o mês e o quadro mostra a posição até aquele mês. O Alocado só sobe quando entra um aumento no Orçamento (como um RePac); o Realizado cresce mês a mês e o saldo diminui. Também baixa o mês em PowerPoint vertical, todos os meses de uma vez e o extrato do ano em planilha.',
     'Cada projeto pode ter uma observação curta para o resumo (ex.: transferência para coligadas), que aparece ao lado do nome.',
     'Nada foi apagado: lançamentos antigos do Orçamento aparecem como "sem verba definida" até serem classificados.'
   ]},
