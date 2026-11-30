@@ -170,6 +170,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 /* Painel */
 .pend-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:9px 6px;border-bottom:1px solid var(--line);border-radius:6px}
 .pend-row:hover{background:var(--surface-2)}
+.sinal{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--muted)}.sinal i{width:8px;height:8px;border-radius:50%;background:#B7BDD0}.sinal.venc i{background:var(--warn,#E0A100)}
 .pend-row:last-child{border-bottom:0}
 .pend-row small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pend-row b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -688,7 +689,7 @@ const NATMAP=Object.fromEntries(NAT.map(x=>[x.id,x]));
 const ETAPAS=['Em execução','Concluído','Cancelado'];
 /* etapas antigas (Prospecção, Em análise, Aprovado, Contratado) passam a ser lidas como Em execução, sem apagar nada */
 const etapaN=e=>e==='Concluído'||e==='Cancelado'?e:'Em execução';
-const VERSAO='2.2';
+const VERSAO='2.3';
 const GAT={assinatura:'a assinatura',inicio:'o início do evento',fim:'o término do evento'};
 const CORES=['#465EFF','#1597B5','#7C8AFF','#2F43D9','#0E7490','#5B6BD6'];
 function natOptions(sel){
@@ -814,7 +815,7 @@ const can=m=>!!acessoDe(user())[m];
 const acessoTotal=u=>ACESSO_MODS.every(m=>acessoDe(u)[m.id]);
 const acessoTxt=a=>ACESSO_MODS.filter(m=>a&&a[m.id]).map(m=>m.t).join(', ')||'nenhum módulo';
 const acessoLer=x=>{if(!x||typeof x!=='object')return undefined;const r={};ACESSO_MODS.forEach(m=>r[m.id]=x[m.id]===true);return r;};
-const VIEW_MOD={projetos:'projetos',acompanhamento:'projetos',indicadores:'projetos',calendario:'projetos',novo:'criar',relatorios:'relatorios',radar:'radar',orcamento:'orcamento'};
+const VIEW_MOD={projetos:'projetos',indicadores:'projetos',calendario:'projetos',novo:'criar',relatorios:'relatorios',radar:'radar',orcamento:'orcamento'};
 const viewOk=id=>id==='brindes'?(CLOUD&&temBrindes(user())):(!VIEW_MOD[id]||can(VIEW_MOD[id]));
 const temBrindes=u=>!!brNivel(u);
 const nome=id=>S.equipe.find(u=>u.id===id)?.nome||'Pessoa removida';
@@ -823,7 +824,20 @@ const corPessoa=id=>CORES[Math.max(0,S.equipe.findIndex(u=>u.id===id))%CORES.len
 const mine=p=>p.responsaveis.includes(S.usuario);
 const podeEditar=p=>isGestor()||(user()?.papel==='analista'&&can('criar'));
 function orcAno(ano){if(!can('orcamento'))return 0;return S.orcamento.filter(o=>o.ano===ano).reduce((a,o)=>a+(o.tipo==='reducao'?-o.valor:o.valor),0);}
-const projAno=()=>S.projetos.filter(p=>p.ano===S.anoAtivo);
+/* Projeto em mais de um ano: cada lançamento (rubrica) conta no ano do seu mês de pagamento.
+   Sem mês informado, conta no ano do orçamento do projeto, como sempre foi. */
+const anoRub=(p,r)=>r.periodo&&/^\d{4}/.test(r.periodo)?+r.periodo.slice(0,4):+p.ano;
+const anosDoProj=p=>{const a=[...new Set((p.rubricas||[]).map(r=>anoRub(p,r)))].sort();return a.length?a:[+p.ano];};
+const multiAno=p=>anosDoProj(p).length>1;
+const valorAno=(p,ano)=>p.rubricas.filter(r=>anoRub(p,r)===ano).reduce((a,r)=>a+(+r.valor||0),0);
+const noAno=(p,ano)=>anosDoProj(p).includes(ano);
+const valorTot=p=>p._global!=null?p._global:valor(p);
+/* Nas telas de um ano, o projeto de vários anos aparece só com a parte daquele ano (_global guarda o total) */
+function visaoAno(p,ano){
+  return Object.assign({},p,{rubricas:p.rubricas.filter(r=>anoRub(p,r)===ano),_global:valor(p),_visao:ano,_anos:Object.fromEntries(anosDoProj(p).map(a=>[a,valorAno(p,a)]))});
+}
+const projAno=()=>S.projetos.filter(p=>noAno(p,S.anoAtivo)).map(p=>multiAno(p)?visaoAno(p,S.anoAtivo):p);
+const valorAnosTxt=p=>anosDoProj(p).map(a=>`${a}: ${brl(valorAno(p,a))}`).join(' · ');
 /* Itens orçamentários do PAC que fazem parte do sistema (a rubrica de publicidade fica de fora).
    Lançamentos antigos, sem o campo "item", contam no 520. */
 const ITENS=[
@@ -889,13 +903,19 @@ function syncAuto(p,cfg){
   });
 }
 function log(p,txt){p.historico=p.historico||[];p.historico.unshift({em:new Date().toISOString(),por:S.usuario,txt});p.historico=p.historico.slice(0,60);}
-function anosDisponiveis(){const s=new Set([new Date().getFullYear(),S.anoAtivo]);S.orcamento.forEach(o=>s.add(o.ano));S.projetos.forEach(p=>s.add(p.ano));return [...s].sort();}
+function anosDisponiveis(){const s=new Set([new Date().getFullYear(),S.anoAtivo]);S.orcamento.forEach(o=>s.add(o.ano));S.projetos.forEach(p=>{s.add(p.ano);anosDoProj(p).forEach(a=>s.add(a));});return [...s].sort();}
 
 /* ---------- pequenos componentes ---------- */
 const natDots=p=>natsDoProjeto(p).map(id=>`<span class="nat"><i class="dot" style="background:${NATMAP[id].cor}"></i>${NATMAP[id].curto}</span>`).join('');
 const ufTags=l=>l.map(u=>`<span class="uf" title="${esc((UFS.find(x=>x[0]===u)||[])[1]||'')}">${esc(u)}</span>`).join('');
 const avatars=ids=>`<span class="avs">${ids.map(id=>`<span class="avatar sm" title="${esc(nome(id))}" style="background:${corPessoa(id)}">${esc(ini(nome(id)))}</span>`).join('')}</span>`;
 const pill=(k,t)=>`<span class="pill ${k}">${esc(t)}</span>`;
+/* Pendências viram só um sinal discreto: um ponto com o número de abertas. Sem vermelho e sem a palavra "atrasada" */
+function sinalPend(p){
+  const l=pendAbertas(p);if(!l.length)return '<span class="muted" title="Sem pendências abertas">—</span>';
+  const venc=l.some(x=>x.data<today());
+  return `<span class="sinal${venc?' venc':''}" title="${l.length} pendência${l.length>1?'s':''} aberta${l.length>1?'s':''}${venc?', com prazo já passado':''}. Abra o projeto para ver."><i></i>${l.length}</span>`;
+}
 function etapaPill(e){const k={'Concluído':'ok','Cancelado':'neutral','Em execução':'warn'}[e]||'neutral';return pill(k,e);}
 function hbars(items,{fmt=brl,total=null}={}){
   const max=Math.max(...items.map(i=>i.v),1);
@@ -917,19 +937,18 @@ function pdMeter(ym,extra=0,excl=null){
 
 /* ---------- estado de interface ---------- */
 const UI={view:'painel',f:{q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',mes:'',meus:false},drawer:null,modal:null,form:null,formErr:null,demNew:false,
-  exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,proj:{modo:'abas',aba:'geral',fmt:'mes'},calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
+  exp:{},acomp:{meus:false,saude:'',etapa:'',concl:false},pn:{meus:false,etapa:''},indSel:null,indF:'pend',indDraft:null,cal:null,calSel:null,proj:{modo:'abas',aba:'geral',fmt:'mes'},calf:{q:'',nat:'',resp:'',dem:'',uf:'',dur:'',prod:'',sit:'',ind:'',pend:true,meus:false},prog:{tab:'cal',cview:'mes',cmode:'padrao',tl:'trim',grp:'',per:'ano',adv:false,more:{}},
   rel:{nat:'',dem:'',uf:'',resp:'',etapa:'',per:'ano',mes:''},sis:'notas'};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- estrutura ---------- */
-const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'acompanhamento',t:'Acompanhamento'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Programação'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{id:'brindes',t:'Brindes'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'acessos',t:'Acessos',gestor:true},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
+const VIEWS=[{id:'painel',t:'Painel'},{id:'projetos',t:'Projetos'},{id:'novo',t:'Novo projeto'},{id:'indicadores',t:'Indicadores'},{id:'calendario',t:'Programação'},{id:'relatorios',t:'Relatórios'},{id:'radar',t:'Radar'},{id:'brindes',t:'Brindes'},{sep:true},{id:'orcamento',t:'Orçamento global'},{id:'acessos',t:'Acessos',gestor:true},{id:'config',t:'Configurações',gestor:true},{id:'sistema',t:'Sistema'}];
 function subtitulo(){
   const g=isGestor(),u=user();
   if(UI.view==='painel'&&!can('projetos'))return 'Itens do sistema liberados para o seu usuário.';
-  return({painel:`Olá, ${u.nome.split(' ')[0]}. Visão de toda a carteira${isLeitura()?', somente para consulta':''}.`,
+  return({painel:`Olá, ${u.nome.split(' ')[0]}. Visão geral dos projetos${isLeitura()?', somente para consulta':''}.`,
     projetos:UI.proj.modo==='abas'?'Abas por área e por tipo de gasto, com a síntese mês a mês, como na planilha do PAC.':'Todos os projetos guarda-chuva cadastrados, com filtros.',
     novo:UI.form&&UI.form.id?'Altere os dados e salve.':'Cadastre um projeto guarda-chuva e suas rubricas de verba.',
-    acompanhamento:'Progresso, etapa e pendências de cada projeto.',
     indicadores:'Resultados de público, empregos e redes depois do evento.',
     calendario:'Calendário, linha do tempo e status dos eventos.',
     relatorios:'Comparativos, gráficos e exportação.',
@@ -946,11 +965,12 @@ function render(){
   if(S&&!Array.isArray(S.radar))S.radar=[];
   const g=isGestor();
   if((UI.view==='config'||UI.view==='acessos')&&!g)UI.view='painel';
+  if(UI.view==='acompanhamento')UI.view='painel';
   if(!viewOk(UI.view))UI.view='painel';
   const base=projAno();
-  const counts={acompanhamento:base.filter(p=>saude(p).k==='bad').length,indicadores:base.filter(p=>indDevido(p)&&!indPreenchido(p)).length,brindes:brPend()};
+  const counts={indicadores:base.filter(p=>indDevido(p)&&!indPreenchido(p)).length,brindes:brPend()};
   let nav=VIEWS.map(v=>v.sep?'<div class="nav-sep"></div>':(v.gestor&&!g)||(v.id&&!viewOk(v.id))?'':
-    `<button data-act="go" data-v="${v.id}"${UI.view===v.id?' aria-current="page"':''}><span>${v.id==='novo'&&UI.form&&UI.form.id?'Editar projeto':v.t}</span>${counts[v.id]?`<span class="count" title="${v.id==='acompanhamento'?'Projetos com pendência atrasada':v.id==='brindes'?'Pedidos de brindes aguardando':'Indicadores a preencher'}">${counts[v.id]}</span>`:''}</button>`).join('');
+    `<button data-act="go" data-v="${v.id}"${UI.view===v.id?' aria-current="page"':''}><span>${v.id==='novo'&&UI.form&&UI.form.id?'Editar projeto':v.t}</span>${counts[v.id]?`<span class="count" title="${v.id==='brindes'?'Pedidos de brindes aguardando':'Indicadores a preencher'}">${counts[v.id]}</span>`:''}</button>`).join('');
   if(UI.view==='brindes'&&$('#brframe')){const nv=$('.nav');if(nv)nv.innerHTML=nav;return;}
   const vt=VIEWS.find(v=>v.id===UI.view);
   const u=user();
@@ -1013,13 +1033,14 @@ VIEW_FN.painel=function(){
   const g=true,all=projAno(),base=all,hj=today();
   const andamento=base.filter(p=>!['Concluído','Cancelado'].includes(p.etapa));
   const execu=base.filter(p=>p.etapa==='Em execução');
-  const pend=[];base.filter(ativo).forEach(p=>pendAbertas(p).forEach(x=>pend.push({p,x})));
-  pend.sort((a,b)=>a.x.data.localeCompare(b.x.data));
-  const lim=addDays(hj,30),atras=pend.filter(o=>o.x.data<hj).length,prox=pend.filter(o=>o.x.data>=hj&&o.x.data<=lim).length;
+  const concl=base.filter(p=>p.etapa==='Concluído').length;
   const indP=base.filter(p=>indDevido(p)&&!indPreenchido(p)).length;
   const ym=hj.slice(0,7);
   const pdList=projsPDmes(ym);
-  const pendShow=pend.filter(o=>o.x.data<=lim).slice(0,8);
+  const pf=UI.pn;
+  let lista=base.filter(ativo);if(pf.meus)lista=lista.filter(mine);if(pf.etapa)lista=lista.filter(p=>p.etapa===pf.etapa);
+  lista.sort((x,y)=>((x.etapa==='Concluído')-(y.etapa==='Concluído'))||(x.datas.inicio||'9999').localeCompare(y.datas.inicio||'9999'));
+  const totLista=lista.reduce((a,p)=>a+valor(p),0);
   const pn=porNat(base),totBase=comprometido(base);
   let side;
   if(g){const m={};base.filter(ativo).forEach(p=>m[p.demandante]=(m[p.demandante]||0)+valor(p));
@@ -1028,15 +1049,21 @@ VIEW_FN.painel=function(){
   return `<div class="strip">
     <div><div class="l">Projetos em andamento</div><div class="v num">${andamento.length}</div><div class="s">${execu.length} em execução</div></div>
     <div><div class="l">${g?'Valor da carteira':'Valor dos seus projetos'}</div><div class="v num">${compact(totBase)}</div><div class="s">${base.filter(ativo).length} projetos ativos</div></div>
-    <div><div class="l">Pendências atrasadas</div><div class="v num" style="${atras?'color:var(--bad)':''}">${atras}</div><div class="s">${prox} nos próximos 30 dias</div></div>
+    <div><div class="l">Concluídos no ano</div><div class="v num">${concl}</div><div class="s">de ${base.filter(ativo).length} projetos ativos</div></div>
     <div><div class="l">Indicadores a preencher</div><div class="v num" style="${indP?'color:var(--warn)':''}">${indP}</div><div class="s">${indP?'<button class="link" data-act="go" data-v="indicadores">Preencher agora</button>':'Tudo em dia'}</div></div>
   </div>
   ${brindesCard()}
-  <div class="grid g2">
-    <div class="card"><h2>Próximas pendências<button class="link" data-act="go" data-v="acompanhamento">Ver acompanhamento</button></h2>
-      ${pendShow.length?pendShow.map(({p,x})=>{const d=diffDays(hj,x.data);const k=d<0?'late':d<=7?'soon':'';const s=d<0?pill('bad','Atrasada'):d===0?pill('warn','Hoje'):d<=7?pill('warn',`${d} dia${d>1?'s':''}`):pill('neutral',`${d} dias`);
-        return `<button class="pend-row" data-act="open" data-id="${p.id}"><span class="pdate ${k} num">${fdShort(x.data)}</span><span><b>${esc(x.titulo)}</b><small>${esc(p.nome)}</small></span>${s}</button>`;}).join(''):'<div class="empty"><b>Nenhuma pendência nos próximos 30 dias.</b>As pendências automáticas aparecem quando você informa as datas do projeto.</div>'}
-    </div>
+  <div class="card" style="padding:6px 8px 10px"><h2 style="padding:10px 10px 0"><span>Projetos <small>${S.anoAtivo}</small></span><button class="link" data-act="go" data-v="projetos">Abrir a tela de Projetos</button></h2>
+    <div class="filters" style="padding:6px 10px 2px"><div class="seg">${segBtn('pn','meus',false,'Todos')}${segBtn('pn','meus',true,'Meus')}</div>
+      <select data-pnf="etapa" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.filter(e=>e!=='Cancelado').map(e=>opt(e,e,pf.etapa)).join('')}</select></div>
+    ${lista.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Projeto</th><th>Natureza</th><th>Responsáveis</th><th>Etapa</th><th>Progresso</th><th>Evento</th><th title="Pendências abertas">Pend.</th><th class="r">Valor</th></tr></thead><tbody>
+    ${lista.map(p=>`<tr class="click" data-act="open" data-id="${p.id}"><td><div class="pname">${esc(p.nome)}${temPD(p)?PDPILL():''}${p._global!=null?' '+pill('neutral',Object.keys(p._anos).join(' + ')):''}</div><div class="psub">${esc(p.demandante)} &nbsp;${ufTags(p.localidades)}</div></td>
+      <td>${natDots(p)}</td><td>${avatars(p.responsaveis)}</td><td>${etapaPill(p.etapa)}</td>
+      <td><div class="row tight"><span class="prog" style="width:70px"><i style="width:${p.progresso}%"></i></span><span class="num" style="font-size:13px;font-weight:700">${p.progresso}%</span></div></td>
+      <td class="num" style="font-size:13px;white-space:nowrap">${p.datas.inicio?fdShort(p.datas.inicio):'—'}</td><td>${sinalPend(p)}</td><td class="r num" style="font-weight:800">${brl(valor(p))}${p._global!=null?`<div class="psub" style="font-weight:600;white-space:nowrap">de ${brl(p._global)} no total</div>`:''}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td colspan="7">${lista.length} projeto${lista.length>1?'s':''}</td><td class="r num">${brl(totLista)}</td></tr></tfoot></table></div>`:'<div class="empty"><b>Nenhum projeto com estes filtros.</b>Mude os filtros ou cadastre um projeto.</div>'}
+  </div>
+  <div class="grid g2 mt">
     <div class="card"><h2>Pequenas Despesas<small>${fmes(ym)}</small></h2>${pdMeter(ym)}
       <div style="margin-top:14px">${pdList.map(p=>`<button class="pend-row" data-act="open" data-id="${p.id}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.nome)}</b><small>${esc(p.demandante)}</small></span><span class="num" style="font-weight:800">${brl(valorPD(p,ym))}</span></button>`).join('')||'<div class="muted" style="font-size:13.5px">Nenhuma rubrica de Pequenas Despesas neste mês.</div>'}</div>
       <div style="margin-top:10px"><button class="link" data-act="pd-list" data-ym="${ym}">Consultar todos os projetos de Pequenas Despesas do mês</button></div>
@@ -1184,13 +1211,13 @@ function projListaOrig(){
   if(!list.length)return `<div class="card"><div class="empty"><b>Nenhum projeto encontrado.</b>${S.projetos.length?'Ajuste os filtros ou limpe a busca.':'Comece cadastrando o primeiro projeto.'}<div style="margin-top:12px"><button class="btn yellow" data-act="novo">+ Novo projeto</button></div></div></div>`;
   const tot=list.filter(ativo).reduce((a,p)=>a+valor(p),0);
   const pdNote=UI.f.pd==='sim'&&UI.f.mes?`<div class="note" style="margin-bottom:12px">Pequenas Despesas em ${fmes(UI.f.mes)}: ${brl(pdMes(UI.f.mes))} de ${brl(S.config.limitePD)}. Saldo de ${brl(S.config.limitePD-pdMes(UI.f.mes))}.</div>`:'';
-  return pdNote+`<div class="card" style="padding:6px 8px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Projeto</th><th>Natureza</th><th>Responsáveis</th><th>Etapa</th><th>Progresso</th><th>Próxima pendência</th><th class="r">Valor</th></tr></thead><tbody>
-  ${list.map(p=>{const x=proxPend(p),s=saude(p);return `<tr class="click" data-act="open" data-id="${p.id}">
-    <td><div class="pname">${esc(p.nome)}${temPD(p)?PDPILL():''}</div><div class="psub">${esc(p.demandante)} &nbsp;${ufTags(p.localidades)}</div></td>
+  return pdNote+`<div class="card" style="padding:6px 8px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Projeto</th><th>Natureza</th><th>Responsáveis</th><th>Etapa</th><th>Progresso</th><th title="Pendências abertas">Pend.</th><th class="r">Valor</th></tr></thead><tbody>
+  ${list.map(p=>{return `<tr class="click" data-act="open" data-id="${p.id}">
+    <td><div class="pname">${esc(p.nome)}${temPD(p)?PDPILL():''}${p._global!=null?' '+pill('neutral',Object.keys(p._anos).join(' + ')):''}</div><div class="psub">${esc(p.demandante)} &nbsp;${ufTags(p.localidades)}</div></td>
     <td>${natDots(p)}</td><td>${avatars(p.responsaveis)}</td><td>${etapaPill(p.etapa)}</td>
     <td><div class="row tight"><span class="prog" style="width:80px"><i style="width:${p.progresso}%"></i></span><span class="num" style="font-size:13px;font-weight:700">${p.progresso}%</span></div></td>
-    <td>${x?`<div style="font-size:13.5px;font-weight:700">${esc(x.titulo)}</div><div class="row tight"><span class="psub num" style="margin:0">${fd(x.data)}</span>${pill(s.k,s.t)}</div>`:'<span class="muted">—</span>'}</td>
-    <td class="r num" style="font-weight:800">${brl(valor(p))}</td></tr>`;}).join('')}
+    <td>${sinalPend(p)}</td>
+    <td class="r num" style="font-weight:800">${brl(valor(p))}${p._global!=null?`<div class="psub" style="font-weight:600;white-space:nowrap">de ${brl(p._global)} no total</div>`:''}</td></tr>`;}).join('')}
   </tbody><tfoot><tr><td colspan="6">${list.length} projeto${list.length>1?'s':''} (cancelados não entram no total)</td><td class="r num">${brl(tot)}</td></tr></tfoot></table></div></div>`;
 }
 
@@ -1218,7 +1245,8 @@ function drawerHTML(p){
   <div class="dr-top"><button class="btn sm" data-act="close-drawer">Fechar</button>
     <div class="row tight">${pode?`<button class="btn sm" data-act="edit" data-id="${p.id}">Editar dados</button><button class="btn sm" data-act="dup" data-id="${p.id}">Duplicar</button><button class="btn sm danger" data-act="del" data-id="${p.id}">Excluir</button>`:'<span class="muted" style="font-size:13px">Somente leitura: você não é responsável por este projeto.</span>'}</div></div>
   <h2 class="dr-title">${esc(p.nome)}</h2>
-  <div class="row tight">${etapaPill(p.etapa)}${s.t!==p.etapa?pill(s.k,s.t):''}${temPD(p)?PDPILL():''}${pill('neutral','Orçamento '+p.ano)}</div>
+  <div class="row tight">${etapaPill(p.etapa)}${temPD(p)?PDPILL():''}${multiAno(p)?pill('neutral','Orçamentos '+anosDoProj(p).join(' e ')):pill('neutral','Orçamento '+anosDoProj(p)[0])}</div>
+  ${multiAno(p)?`<div class="note" style="margin:10px 0 0"><b>Projeto em mais de um ano.</b> Valor global <b class="num">${brl(valor(p))}</b>. Por ano: ${anosDoProj(p).map(a=>`<span style="${a===S.anoAtivo?'font-weight:800;color:var(--azul)':''}">${a}: <b class="num">${brl(valorAno(p,a))}</b></span>`).join(' · ')}. Em cada orçamento entra só a parte do ano.</div>`:''}
   ${ativo(p)?`<div class="row tight" style="margin:8px 0"><label for="dr-prod" style="font-size:13px;font-weight:700">Status de produção</label><select id="dr-prod" data-prod="${p.id}" ${pode?'':'disabled'} style="max-width:200px">${PROD.map(x=>opt(x.id,x.n,prodDe(p))).join('')}</select>${sitPill(sitTemp(p,today()))}</div>`:''}
   ${p.descricao?`<p class="dr-desc">${esc(p.descricao)}</p>`:''}
   <dl class="facts">
@@ -1234,7 +1262,8 @@ function drawerHTML(p){
     <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Natureza</th><th>Localidade</th><th>Período</th><th>Origem</th><th class="r">Valor</th></tr></thead><tbody>
     ${p.rubricas.map(r=>`<tr><td><span class="nat"><i class="dot" style="background:${NATMAP[r.natureza].cor}"></i>${NATMAP[r.natureza].nome}</span>${r.pd?'<div style="margin-top:4px">'+PDPILL()+'</div>':''}</td><td>${r.uf||'Todas'}</td><td>${r.periodo?fmes(r.periodo):'—'}</td><td>${esc(r.obs)||'—'}</td><td class="r num" style="font-weight:700">${brl2(r.valor)}</td></tr>`).join('')}
     </tbody></table></div></section>
-  <section class="dr-sec"><h3>Acompanhamento</h3>
+  <section class="dr-sec"><h3>Andamento</h3>
+    <div class="row tight" style="margin-bottom:12px"><label class="lbl" for="et-${p.id}" style="margin:0">Etapa</label><select id="et-${p.id}" data-etapa="${p.id}" ${pode?'':'disabled'} style="max-width:200px">${ETAPAS.map(e=>opt(e,e,p.etapa)).join('')}</select></div>
     <span class="lbl">Progresso</span>${slider(p)}
     <div style="margin-top:14px"><span class="lbl">Pendências</span>${pendList(p,pode)}</div></section>
   <section class="dr-sec"><h3><span>Indicadores</span>${pode?`<button class="btn sm ${indPreenchido(p)?'':'primary'}" data-act="ind-go" data-id="${p.id}">${indPreenchido(p)?'Revisar indicadores':'Preencher indicadores'}</button>`:''}</h3>${ind}</section>
@@ -1307,16 +1336,17 @@ function renderOverlay(){
 /* ---------- cadastro ---------- */
 function newDraft(){return{id:null,nome:'',ano:S.anoAtivo,etapa:'Em execução',descricao:'',localidades:[''],responsaveis:isAdmin()?[]:[S.usuario],demandante:S.config.demandantes[0]||'',
   datas:{assinatura:'',inicio:'',fim:''},rubricas:[{id:uid(),natureza:'promo',uf:'',valor:0,obs:'',periodo:'',pd:false}],progresso:0,pendencias:[],indicadores:null,historico:[]};}
-function comprometidoCom(d){return S.projetos.filter(p=>p.ano===d.ano&&ativo(p)&&p.id!==d.id).reduce((a,p)=>a+valor(p),0)+(ativo(d)?valor(d):0);}
+function comprometidoCom(d,ano){ano=ano||+d.ano;return S.projetos.filter(p=>noAno(p,ano)&&ativo(p)&&p.id!==d.id).reduce((a,p)=>a+valorAno(p,ano),0)+(ativo(d)?valorAno(d,ano):0);}
 function rubSum(d){
   const tot=valor(d),pn={},pu={};
   d.rubricas.forEach(r=>{const v=+r.valor||0;pn[r.natureza]=(pn[r.natureza]||0)+v;const k=r.uf||'Todas';pu[k]=(pu[k]||0)+v;});
-  const orc=orcAno(+d.ano),saldo=orc-comprometidoCom(d);
+  const anosD=anosDoProj(d),multi=anosD.length>1,orc=orcAno(anosD[0]),saldo=orc-comprometidoCom(d,anosD[0]);
   return `<div class="rs-tot"><span class="lbl" style="margin:0">Orçamento do projeto</span><b class="num">${brl2(tot)}</b></div>
   <div class="bar thin">${NAT.map(x=>pn[x.id]?`<span style="width:${pn[x.id]/(tot||1)*100}%;background:${x.cor}"></span>`:'').join('')}</div>
   <div class="rs-cols"><div><span class="lbl">Por natureza</span>${NAT.filter(x=>pn[x.id]).map(x=>`<div class="rs-li"><span><i class="dot" style="background:${x.cor}"></i>${x.nome}</span><b class="num">${brl(pn[x.id])}</b></div>`).join('')||'<div class="muted" style="font-size:13.5px">Informe os valores das rubricas.</div>'}</div>
   <div><span class="lbl">Por localidade</span>${Object.entries(pu).filter(e=>e[1]).map(([k,v])=>`<div class="rs-li"><span>${k==='Todas'?'Todas as localidades':k}</span><b class="num">${brl(v)}</b></div>`).join('')||'<div class="muted" style="font-size:13.5px">—</div>'}</div></div>
-  ${!can('orcamento')?'':orc?`<div class="rs-note">Com este projeto, o saldo livre do orçamento ${d.ano} fica em <b class="num" style="${saldo<0?'color:var(--bad)':''}">${brl(saldo)}</b>.</div>`:`<div class="rs-note">Não há orçamento global lançado para ${d.ano}.</div>`}`;
+  ${multi?`<div class="rs-note" style="background:var(--surface-2)"><b>Projeto em mais de um ano.</b> Cada lançamento conta no ano do seu mês de pagamento:${anosD.map(a=>`<div class="rs-li"><span>Orçamento ${a}</span><b class="num">${brl(valorAno(d,a))}</b></div>`).join('')}<div class="rs-li"><span>Valor global</span><b class="num">${brl2(tot)}</b></div></div>`:''}
+  ${!can('orcamento')?'':anosD.map(a=>{const o=orcAno(a),sd=o-comprometidoCom(d,a);return o?`<div class="rs-note">Com este projeto, o saldo livre do orçamento ${a} fica em <b class="num" style="${sd<0?'color:var(--bad)':''}">${brl(sd)}</b>.</div>`:`<div class="rs-note">Não há orçamento global lançado para ${a}.</div>`;}).join('')}`;
 }
 function autoHint(d){
   const base={assinatura:d.datas.assinatura,inicio:d.datas.inicio,fim:d.datas.fim||d.datas.inicio};
@@ -1385,14 +1415,14 @@ VIEW_FN.novo=function(){
         ${UI.demNew?`<div class="row tight" style="margin-top:6px"><input type="text" id="dem-new" placeholder="Nome da nova área" style="flex:1;width:auto"><button class="btn sm primary" data-act="dem-new-save">Adicionar</button><button class="btn sm" data-act="dem-new-cancel">Cancelar</button></div>`:''}</div>
       <div class="field"><label for="f-etapa">Etapa</label><select id="f-etapa" data-f="etapa">${ETAPAS.map(e=>opt(e,e,d.etapa)).join('')}</select></div>
       <div class="field"><label for="f-prod">Status de produção</label><select id="f-prod" data-f="producao">${PROD.map(x=>opt(x.id,x.n,prodDe(d))).join('')}</select></div>
-      <div class="field"><label for="f-ano">Ano do orçamento</label><select id="f-ano" data-f="ano">${[...new Set([...anosDisponiveis(),S.anoAtivo+1])].sort().map(a=>opt(a,a,d.ano)).join('')}</select><span class="hint">Define em qual orçamento global o valor é abatido.</span></div>
+      <div class="field"><label for="f-ano">Ano do orçamento principal</label><select id="f-ano" data-f="ano">${[...new Set([...anosDisponiveis(),S.anoAtivo+1])].sort().map(a=>opt(a,a,d.ano)).join('')}</select><span class="hint">Abate o valor deste ano. Se uma rubrica tiver o mês de pagamento em outro ano, essa parte é abatida do orçamento daquele ano.</span></div>
       <div class="field span2"><label for="f-desc">Descrição</label><textarea id="f-desc" data-f="descricao" placeholder="Resumo do projeto, contrapartidas, observações">${esc(d.descricao)}</textarea></div>
     </div></div>
   <div class="form-sec"><div class="sec-t"><h3>Localidades</h3><p>Uma ou mais UFs onde o projeto acontece.</p></div>
     <div>${locRows}<button class="btn sm" data-act="loc-add">+ Adicionar localidade</button></div></div>
   <div class="form-sec"><div class="sec-t"><h3>Responsáveis</h3><p>Quem conduz o projeto. Pode ser mais de uma pessoa.</p></div>
     <div><div class="chips">${respChips}</div>${isGestor()?'<p class="hint" style="margin:10px 0 0">Para incluir novas pessoas, use Configurações.</p>':''}</div></div>
-  <div class="form-sec"><div class="sec-t"><h3>Datas</h3><p>As datas geram as pendências padrão do acompanhamento.</p></div>
+  <div class="form-sec"><div class="sec-t"><h3>Datas</h3><p>As datas geram as pendências padrão do projeto.</p></div>
     <div><div class="grid g3">
       <div class="field"><label for="f-ass">Assinatura do contrato</label><input id="f-ass" type="date" data-f="datas.assinatura" value="${esc(d.datas.assinatura)}"></div>
       <div class="field"><label for="f-ini">Início do evento</label><input id="f-ini" type="date" data-f="datas.inicio" value="${esc(d.datas.inicio)}"></div>
@@ -1436,36 +1466,6 @@ function salvarForm(){
   render();toast(novo?'Projeto cadastrado':'Alterações salvas');
 }
 
-/* ---------- acompanhamento ---------- */
-VIEW_FN.acompanhamento=function(){
-  const a=UI.acomp,hj=today();
-  let list=projAno().filter(ativo);
-  if(a.meus)list=list.filter(mine);
-  if(!a.concl)list=list.filter(p=>p.etapa!=='Concluído'||pendAbertas(p).length);
-  if(a.etapa)list=list.filter(p=>p.etapa===a.etapa);
-  const all=list;
-  if(a.saude)list=list.filter(p=>saude(p).k===a.saude);
-  list.sort((x,y)=>(proxPend(x)?.data||'9999').localeCompare(proxPend(y)?.data||'9999'));
-  const nb=all.filter(p=>saude(p).k==='bad').length,nw=all.filter(p=>saude(p).k==='warn').length;
-  return `<div class="filters">
-    <div class="seg">${segBtn('acomp','meus',false,'Todos')}${segBtn('acomp','meus',true,'Meus')}</div>
-    <div class="seg">${segBtn('acomp','saude','','Todas as situações')}${segBtn('acomp','saude','bad',`Atrasados (${nb})`)}${segBtn('acomp','saude','warn',`Vencem em 7 dias (${nw})`)}${segBtn('acomp','saude','ok','Em dia')}</div>
-    <select data-acf="etapa" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.filter(e=>e!=='Cancelado').map(e=>opt(e,e,a.etapa)).join('')}</select>
-    <label class="row tight" style="font-size:13.5px;font-weight:600"><input type="checkbox" data-acf="concl" ${a.concl?'checked':''}> Mostrar concluídos sem pendência</label>
-  </div>
-  <div class="card" style="padding:4px 18px">${list.length?list.map(p=>{const x=proxPend(p),s=saude(p),pode=podeEditar(p),ab=pendAbertas(p).length;
-    return `<div class="track">
-      <div><button class="linkish" data-act="open" data-id="${p.id}">${esc(p.nome)}</button>
-        <div class="psub" style="margin:4px 0 6px">${natDots(p)}</div>
-        <div class="row tight">${avatars(p.responsaveis)} ${ufTags(p.localidades)}${temPD(p)?PDPILL():''}</div></div>
-      <div><span class="lbl">Progresso</span>${slider(p)}</div>
-      <div><label class="lbl" for="et-${p.id}">Etapa</label><select id="et-${p.id}" data-etapa="${p.id}" ${pode?'':'disabled'}>${ETAPAS.map(e=>opt(e,e,p.etapa)).join('')}</select></div>
-      <div class="nextp"><span class="lbl">Próxima pendência</span>${x?`<div><b>${esc(x.titulo)}</b></div><div class="row tight" style="margin:3px 0 6px"><span class="num" style="font-size:13.5px;font-weight:700">${fd(x.data)}</span>${pill(s.k,s.t)}</div>`:'<div class="muted" style="font-size:14px;margin-bottom:6px">Sem pendências abertas</div>'}
-        <button class="link" data-act="acomp-exp" data-id="${p.id}" style="font-size:13.5px">${UI.exp[p.id]?'Ocultar pendências':`Ver e adicionar pendências (${ab} aberta${ab===1?'':'s'})`}</button></div>
-      ${UI.exp[p.id]?`<div class="track-exp">${pendList(p,pode)}</div>`:''}
-    </div>`;}).join(''):'<div class="empty"><b>Nada para acompanhar com estes filtros.</b>Mude os filtros acima ou cadastre um projeto.</div>'}</div>`;
-};
-
 /* ---------- indicadores ---------- */
 /* grupos que podem ser marcados como "não se aplica": o grupo marcado sai das médias e dos totais de resultado */
 const GRUPOS_IND=[
@@ -1489,7 +1489,7 @@ function metricas(inv,i){
 function mediaCarteira(excl){
   const ps=S.projetos.filter(p=>ativo(p)&&indPreenchido(p)&&p.id!==excl);
   const s={inv:0,pub:0,emp:0,seg:0,alc:0,leads:0,invPub:0,invEmp:0,invSeg:0,invAlc:0,invLeads:0,empA:0,invEmpA:0};
-  ps.forEach(p=>{const m=metricas(valor(p),p.indicadores);
+  ps.forEach(p=>{const m=metricas(valorTot(p),p.indicadores);
     if(m.pub){s.pub+=m.pub;s.invPub+=m.inv;} if(m.emp){s.emp+=m.emp;s.invEmp+=m.inv;} if(!m.na.empregos&&m.inv){s.empA+=m.emp;s.invEmpA+=m.inv;}
     if(m.seg){s.seg+=m.seg;s.invSeg+=m.inv;} if(m.alc){s.alc+=m.alc;s.invAlc+=m.inv;} if(m.leads){s.leads+=m.leads;s.invLeads+=m.inv;}});
   return{n:ps.length,nNa:ps.filter(p=>naLista(p.indicadores).length).length,cpp:s.pub?s.invPub/s.pub:null,cpe:s.emp?s.invEmp/s.emp:null,emp100:s.invEmpA?s.empA/(s.invEmpA/1e5):null,cps:s.seg?s.invSeg/s.seg:null,cpm:s.alc?s.invAlc/s.alc*1000:null,cpl:s.leads?s.invLeads/s.leads:null};
@@ -1502,7 +1502,7 @@ function cmpTxt(v,ref,lowerBetter=true){
   return `<div class="c" style="color:var(--${good?'ok':'bad'})">${pctf(Math.abs(d))} ${d<0?'abaixo':'acima'} da média da carteira</div>`;
 }
 function calcHTML(p,draft){
-  const m=metricas(valor(p),draft),md=mediaCarteira(p.id);
+  const m=metricas(valorTot(p),draft),md=mediaCarteira(p.id);
   const fora='<div class="c muted">Fora das médias</div>';
   const L=(g,l,v,c)=>m.na[g]?[l,NA_HTML,fora]:[l,v,c];
   const it=[['Investimento no projeto',brl(m.inv),'<div class="c muted">Soma das rubricas</div>'],
@@ -1543,12 +1543,12 @@ function indForm(p){
 VIEW_FN.indicadores=function(){
   const all=projAno().filter(ativo),filled=all.filter(indPreenchido);
   const ag={inv:0,pub:0,emp:0,seg:0,invPub:0,invEmp:0};
-  filled.forEach(p=>{const m=metricas(valor(p),p.indicadores);ag.inv+=m.inv;ag.pub+=m.pub;ag.emp+=m.emp;ag.seg+=m.seg;if(m.pub)ag.invPub+=m.inv;if(!m.na.empregos)ag.invEmp+=m.inv;});
+  filled.forEach(p=>{const m=metricas(valorTot(p),p.indicadores);ag.inv+=m.inv;ag.pub+=m.pub;ag.emp+=m.emp;ag.seg+=m.seg;if(m.pub)ag.invPub+=m.inv;if(!m.na.empregos)ag.invEmp+=m.inv;});
   const groups={pend:all.filter(p=>indDevido(p)&&!indPreenchido(p)),ok:filled,fut:all.filter(p=>!indDevido(p)&&!indPreenchido(p)),na:filled.filter(p=>naLista(p.indicadores).length),all};
   const list=groups[UI.indF]||all;
   const sel=UI.indSel&&S.projetos.find(p=>p.id===UI.indSel);
   const st=p=>indPreenchido(p)?(naLista(p.indicadores).length?`<span title="Não se aplica: ${esc(naTexto(p.indicadores))}">${pill('ok',naLista(p.indicadores).length===GRUPOS_IND.length?'Não se aplica':'Preenchido*')}</span>`:pill('ok','Preenchido')):indDevido(p)?pill('bad','Pendente'):pill('neutral','Após o evento');
-  const rank=filled.filter(p=>naLista(p.indicadores).length<GRUPOS_IND.length).map(p=>({p,m:metricas(valor(p),p.indicadores)})).sort((a,b)=>(a.m.cpp??1e12)-(b.m.cpp??1e12));
+  const rank=filled.filter(p=>naLista(p.indicadores).length<GRUPOS_IND.length).map(p=>({p,m:metricas(valorTot(p),p.indicadores)})).sort((a,b)=>(a.m.cpp??1e12)-(b.m.cpp??1e12));
   return `<div class="strip">
     <div><div class="l">Público total</div><div class="v num">${n0(ag.pub)}</div><div class="s">${filled.length} projeto${filled.length===1?'':'s'} com indicadores</div></div>
     <div><div class="l">Empregos diretos</div><div class="v num">${n0(ag.emp)}</div><div class="s">${ag.invEmp?(ag.emp/(ag.invEmp/1e5)).toLocaleString('pt-BR',{maximumFractionDigits:1})+' por R$ 100 mil':'—'}</div></div>
@@ -1638,7 +1638,7 @@ function startCloud(){
     /* Projetos e orçamento recusados só são normais para quem não tem esse acesso; para os demais, é falha de regras */
     if((negados.has('projetos')&&can('projetos'))||(negados.has('orcamento')&&can('orcamento'))){stopCloud();authScreen('semacesso');return;}
     if(!started){
-      started=true;UI.view='painel';UI.f.meus=false;UI.acomp.meus=false;UI.calf.meus=false;
+      started=true;UI.view='painel';UI.f.meus=false;UI.acomp.meus=false;UI.pn.meus=false;UI.calf.meus=false;
       if(isGestor()&&!remote['config/geral']){delete synced['config/geral'];persist();}
       render();posInicio();
     }else scheduleRender();
@@ -1820,7 +1820,7 @@ function bootLocal(){
   if(!S){S=demo();persist();}
   S=migrate(S);
   S.projetos.forEach(p=>syncAuto(p));
-  UI.f.meus=false;UI.acomp.meus=false;UI.calf.meus=false;
+  UI.f.meus=false;UI.acomp.meus=false;UI.pn.meus=false;UI.calf.meus=false;
   render();posInicio();
 }
 /* importação na nuvem: a equipe atual é mantida e os responsáveis são ligados pelo nome (completo ou primeiro nome, sem acento) */
@@ -2235,7 +2235,7 @@ VIEW_FN.orcamento=function(){
       <div class="span2 row" style="justify-content:flex-end"><button class="btn primary" data-act="orc-add">Lançar no orçamento</button></div></div></div>`:
       `<div class="card"><h2>Como funciona</h2><p style="margin:0;color:var(--ink-2)">O orçamento total do ano é lançado pela gestão e pode receber aumentos ou reduções. Todos os projetos abatem desse total, e os relatórios mostram quanto já foi comprometido.</p></div>`}
   </div>
-  <div class="card mt"><h2>Comprometido por item orçamentário e natureza<small>em relação ao orçamento vigente de cada item</small></h2>${boxesItens(ano,projAno())}</div>`;
+  <div class="card mt"><h2>Comprometido por item orçamentário e natureza<small>em relação ao orçamento vigente de cada item</small></h2>${(()=>{const mp=projAno().filter(p=>p._global!=null);return mp.length?`<p class="hint" style="margin:-6px 0 12px">${mp.length} projeto${mp.length>1?'s':''} em mais de um ano entra${mp.length>1?'m':''} aqui só com a parte de ${ano}. O valor global fica na ficha de cada projeto.</p>`:'';})()}${boxesItens(ano,projAno())}</div>`;
 };
 
 /* ---------- configurações ---------- */
@@ -2313,8 +2313,8 @@ const csvCell=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/
 const numBR=v=>(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
 function csvProjetos(){
   const list=UI.view==='projetos'?filtrar(projAno(),UI.f):projAno();
-  const head=['Projeto','Ano','Etapa','Área demandante','Localidades','Responsáveis','Naturezas','Valor','Pequenas Despesas (valor)','Meses de Pequenas Despesas','Assinatura','Início','Término','Progresso %','Próxima pendência','Data da pendência','Público','Empregos diretos','Novos seguidores'];
-  const rows=list.map(p=>{const x=proxPend(p),m=metricas(valor(p),p.indicadores);return[p.nome,p.ano,p.etapa,p.demandante,p.localidades.join(', '),p.responsaveis.map(nome).join(', '),natsDoProjeto(p).map(n=>NATMAP[n].nome).join(', '),numBR(valor(p)),numBR(valorPD(p)),mesesPD(p).join(', '),fd(p.datas.assinatura),fd(p.datas.inicio),fd(p.datas.fim),p.progresso,x?x.titulo:'',x?fd(x.data):'',indPreenchido(p)?(m.na.publico?'não se aplica':m.pub):'',indPreenchido(p)?(m.na.empregos?'não se aplica':m.emp):'',indPreenchido(p)?(m.na.redes?'não se aplica':m.seg):''];});
+  const head=['Projeto','Ano','Etapa','Área demandante','Localidades','Responsáveis','Naturezas','Valor no ano','Valor global do projeto','Pequenas Despesas (valor)','Meses de Pequenas Despesas','Assinatura','Início','Término','Progresso %','Próxima pendência','Data da pendência','Público','Empregos diretos','Novos seguidores'];
+  const rows=list.map(p=>{const x=proxPend(p),m=metricas(valorTot(p),p.indicadores);return[p.nome,p.ano,p.etapa,p.demandante,p.localidades.join(', '),p.responsaveis.map(nome).join(', '),natsDoProjeto(p).map(n=>NATMAP[n].nome).join(', '),numBR(valor(p)),numBR(valorTot(p)),numBR(valorPD(p)),mesesPD(p).join(', '),fd(p.datas.assinatura),fd(p.datas.inicio),fd(p.datas.fim),p.progresso,x?x.titulo:'',x?fd(x.data):'',indPreenchido(p)?(m.na.publico?'não se aplica':m.pub):'',indPreenchido(p)?(m.na.empregos?'não se aplica':m.emp):'',indPreenchido(p)?(m.na.redes?'não se aplica':m.seg):''];});
   download(`projetos-${S.anoAtivo}.csv`,'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');
 }
 function csvRubricas(){
@@ -2485,7 +2485,7 @@ async function gerarPPT(){
     const base=projAno().filter(ativo).filter(p=>indPreenchido(p)&&(!mes||(fimEvento(p)||'').slice(0,7)===mes));
     titulo(s,'Resultados dos eventos',mes?`Projetos com término em ${fmes(mes)} e indicadores preenchidos`:`Projetos de ${ano} com indicadores preenchidos`);
     if(!base.length)semDados(s,3.3,'Nenhum indicador preenchido no período.');else{
-      const ms=base.map(p=>({p,m:metricas(valor(p),p.indicadores)}));
+      const ms=base.map(p=>({p,m:metricas(valorTot(p),p.indicadores)}));
       const pub=ms.reduce((a,x)=>a+x.m.pub,0),emp=ms.reduce((a,x)=>a+x.m.emp,0),leads=ms.reduce((a,x)=>a+x.m.leads,0),seg=ms.reduce((a,x)=>a+x.m.seg,0);
       const invPub=ms.filter(x=>x.m.pub).reduce((a,x)=>a+x.m.inv,0);
       [[n0(pub),'Público',(c=>`${c} projeto${c===1?'':'s'}`)(base.filter(p=>!naGrupo(p.indicadores,'publico')).length),PC.blue],[n0(emp),'Empregos diretos','',PC.ok],[n0(seg),'Novos seguidores',leads?`${n0(leads)} contatos comerciais`:'',PC.navy],[pub?brl2(invPub/pub):'—','Custo médio por participante','','E3BD00']]
@@ -2513,6 +2513,13 @@ async function gerarPPT(){
    SISTEMA: notas da versão, log de alterações, backups e administração
    ===================================================================== */
 const NOTAS=[
+  {v:'2.3',data:'30/11/2026',titulo:'Painel de projetos, projetos em vários anos e login por apelido',itens:[
+    'Projetos em mais de um ano: cada lançamento (rubrica) conta no orçamento do ano do seu mês de pagamento. Um patrocínio com parcela em dezembro de 2026 e outra em março de 2027 aparece nos dois orçamentos, cada um com a sua parte. Nas listas e no Painel, o projeto mostra o valor do ano, o valor global e um selo com os anos. Na ficha e no formulário aparecem o valor global e o valor de cada ano. Lançamentos sem mês continuam no ano do orçamento principal do projeto, como antes.',
+    'O Painel agora é a visão geral dos projetos: lista de todos com etapa, progresso, data do evento e valor. A aba Acompanhamento saiu. As pendências continuam existindo, mas como um sinal discreto (um ponto com o número de abertas) na lista e dentro de cada projeto, sem vermelho e sem a palavra atrasada. Etapa, progresso e pendências agora são editados na ficha do projeto. O aviso que permanece é o de Preencher indicadores.',
+    'Login por apelido: cada pessoa pode ter até 3 nomes extras de entrada, por exemplo a matrícula. A pessoa entra com o usuário ou com o apelido, sempre com a mesma senha. A gestão cadastra em Acessos, na coluna Também entra com. Vale no sistema e na página de brindes da equipe.',
+    'No pedido de brindes, passaram a ser obrigatórios o nome do evento, quantas pessoas, até quando precisa e a justificativa.',
+    'As regras do Firestore ganharam a parte dos apelidos de login. Publique o arquivo de regras antes dos demais.',
+    'Nenhum dado existente foi alterado. Esta versão não precisa de ajuste de dados.']},
   {v:'2.2',data:'25/11/2026',titulo:'Radar de marketing e área de brindes',itens:[
     'Nova aba Radar: cases, notícias e artigos de marketing e marca, com resumo em português e link para o original. A gestão publica itens um a um ou importa o pacote semanal, conferindo cada item antes.',
     'Cases iniciais já conferidos nas fontes, que a gestão pode carregar com um clique. Os itens do Radar entram nos backups.',
@@ -2776,9 +2783,10 @@ function abasBackup(d,rotulo){
   const nm=id=>(d.equipe.find(u=>u.id===id)||{}).nome||(S.equipe.find(u=>u.id===id)||{}).nome||id||'';
   const vP=p=>somaR(p.rubricas);
   const ps=[...d.projetos].sort((a,b)=>(a.ano-b.ano)||String(a.nome).localeCompare(String(b.nome),'pt-BR'));
-  const anos=[...new Set(d.orcamento.map(o=>o.ano).concat(ps.map(p=>p.ano)))].sort();
+  const anoR=(p,r)=>r.periodo&&/^\d{4}/.test(r.periodo)?+r.periodo.slice(0,4):+p.ano;
+  const anos=[...new Set(d.orcamento.map(o=>o.ano).concat(ps.flatMap(p=>[+p.ano].concat((p.rubricas||[]).map(r=>anoR(p,r))))))].sort();
   const pre=[{t:'Backup do sistema de projetos de promoção e patrocínio',s:'title',h:26},{t:`${rotulo}. Gerado em ${fdh(d.geradoEm)}, versão do sistema ${d.versaoSistema||'—'}.`,s:'note'},{t:''},
-    ...anos.map(a=>{const o=d.orcamento.filter(x=>x.ano===a).reduce((s,x)=>s+(x.tipo==='reducao'?-x.valor:x.valor),0),c=ps.filter(p=>p.ano===a&&etapaN(p.etapa)!=='Cancelado').reduce((s,p)=>s+vP(p),0);
+    ...anos.map(a=>{const o=d.orcamento.filter(x=>x.ano===a).reduce((s,x)=>s+(x.tipo==='reducao'?-x.valor:x.valor),0),c=ps.filter(p=>etapaN(p.etapa)!=='Cancelado').reduce((s,p)=>s+somaR((p.rubricas||[]).filter(r=>anoR(p,r)===a)),0);
       return{t:`Orçamento ${a}: ${brl(o)}. Comprometido em projetos: ${brl(c)}${o?` (${pctf(c/o)})`:''}. Saldo livre: ${brl(o-c)}.`};}),
     {t:`${ps.length} projetos, ${ps.reduce((a,p)=>a+p.rubricas.length,0)} rubricas, ${d.orcamento.length} lançamentos de orçamento, ${d.equipe.length} pessoas na equipe.`},{t:''},
     {t:'Como usar este arquivo',s:'total'},
@@ -3033,7 +3041,6 @@ const ACT={
     if(!ti.value.trim()){ti.focus();toast('Descreva a pendência');return;}if(!dt.value){dt.focus();toast('Informe a data da pendência');return;}
     const p=proj(t.dataset.id);p.pendencias.push({id:uid(),titulo:ti.value.trim(),data:dt.value,feita:false});log(p,`Pendência “${ti.value.trim()}” criada para ${fd(dt.value)}`);persist();render();toast('Pendência adicionada');},
   'pend-del':t=>{const p=proj(t.dataset.id),x=p.pendencias.find(z=>z.id===t.dataset.pid);p.pendencias=p.pendencias.filter(z=>z!==x);log(p,`Pendência “${x.titulo}” excluída`);persist();render();},
-  'acomp-exp':t=>{UI.exp[t.dataset.id]=!UI.exp[t.dataset.id];renderView();},
   seg:t=>{UI[t.dataset.o][t.dataset.k]=JSON.parse(t.dataset.val);renderView();},
   'clear-f':()=>{UI.f={q:'',nat:'',uf:'',dem:'',resp:'',etapa:'',pd:'todos',mes:'',meus:false};renderView();},
   'ind-go':t=>{UI.indSel=t.dataset.id;UI.indDraft=null;const p=proj(t.dataset.id);UI.indF=indPreenchido(p)?'ok':indDevido(p)?'pend':'fut';go('indicadores');},
@@ -3109,7 +3116,7 @@ const ACT={
   'logo-del':()=>{if(!confirm('Remover o logotipo?'))return;delete S.config.logo;persist();render();},
   'load-demo':()=>{if(CLOUD)return;if(!confirm('Substituir os dados atuais pelos dados de exemplo?'))return;S=demo();persist();UI.form=null;go('painel');},
   'reset-all':()=>{if(CLOUD){if(!isGestor())return;if(!confirm('Apagar todos os projetos e lançamentos de orçamento da nuvem para toda a equipe? Exporte uma cópia antes.'))return;if(prompt('Para confirmar, digite APAGAR')!=='APAGAR')return;S.projetos=[];S.orcamento=[];persist();go('painel');toast('Projetos e orçamento apagados');return;}
-    if(!confirm('Apagar todos os projetos, lançamentos e configurações? Exporte uma cópia antes, se precisar.'))return;S=blank();persist();UI.form=null;UI.f.meus=false;UI.acomp.meus=false;go('config');toast('Tudo apagado. Comece cadastrando a equipe e o orçamento.');}
+    if(!confirm('Apagar todos os projetos, lançamentos e configurações? Exporte uma cópia antes, se precisar.'))return;S=blank();persist();UI.form=null;UI.f.meus=false;UI.acomp.meus=false;UI.pn.meus=false;go('config');toast('Tudo apagado. Comece cadastrando a equipe e o orçamento.');}
 };
 Object.assign(ACT,AUTH_ACT,ACT_SIS,{
   'rel-ppt':async t=>{t.disabled=true;toast('Gerando o PowerPoint…');try{await gerarPPT();}catch(e){console.error(e);toast('Não foi possível gerar o PowerPoint');}t.disabled=false;}
@@ -3151,7 +3158,7 @@ function onField(e){
   if(ds.etapa!==undefined&&e.type==='change'){const p=proj(ds.etapa);log(p,`Etapa alterada de ${p.etapa} para ${t.value}`);const antes=p.etapa;p.etapa=t.value;const pa=prodDe(p);ajustaProd(p,antes);if(prodDe(p)!==pa)log(p,`Status de produção alterado de ${PRODMAP[pa].n} para ${PRODMAP[prodDe(p)].n}`);persist();render();toast('Etapa atualizada');return;}
   if(ds.prod!==undefined&&e.type==='change'){const p=proj(ds.prod);if(!p||!podeEditar(p)||!PRODMAP[t.value])return;const pa=prodDe(p);if(t.value===pa)return;log(p,`Status de produção alterado de ${PRODMAP[pa].n} para ${PRODMAP[t.value].n}`);p.producao=t.value;persist();render();toast('Status de produção atualizado');return;}
   if(ds.filter!==undefined){UI.f[ds.filter]=t.value;if(ds.filter==='q'){const l=$('#plist');if(l)l.innerHTML=projList();}else if(e.type==='change')renderView();return;}
-  if(ds.acf!==undefined&&e.type==='change'){UI.acomp[ds.acf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
+  if(ds.pnf!==undefined&&e.type==='change'){UI.pn[ds.pnf]=t.value;renderView();return;}
   if(ds.calf!==undefined){if(ds.calf==='q'){UI.calf.q=t.value;const b=$('#prog-body');if(b)b.innerHTML=progBody();const c=$('#prog-clear');if(c)c.hidden=!filtrosAtivos();return;}
     if(e.type!=='change')return;UI.calf[ds.calf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
   if(ds.rel!==undefined&&e.type==='change'){UI.rel[ds.rel]=t.value;if(ds.rel==='per'&&t.value==='mes'&&!UI.rel.mes)UI.rel.mes=(S.anoAtivo===+today().slice(0,4)?today().slice(0,7):S.anoAtivo+'-12');renderView();return;}
@@ -3160,7 +3167,7 @@ function onField(e){
   if(ds.ind!==undefined&&UI.indDraft){const k=ds.ind.split('.');if(k.length>1)UI.indDraft[k[0]][k[1]]=t.value;else UI.indDraft[k[0]]=t.value;
     const p=proj(UI.indSel),c=$('#indcalc');if(p&&c&&ds.ind!=='obs')c.innerHTML=calcHTML(p,UI.indDraft);return;}
   if(ds.ano!==undefined&&e.type==='change'){S.anoAtivo=+t.value;savePrefs({ano:S.anoAtivo});if(!CLOUD)persist();render();return;}
-  if(ds.who!==undefined&&e.type==='change'){S.usuario=t.value;UI.f.meus=false;UI.acomp.meus=false;UI.calf.meus=false;persist();render();toast(`Perfil: ${user().nome} (${(PAPEL[user().papel]||'').toLowerCase()})`);return;}
+  if(ds.who!==undefined&&e.type==='change'){S.usuario=t.value;UI.f.meus=false;UI.acomp.meus=false;UI.pn.meus=false;UI.calf.meus=false;persist();render();toast(`Perfil: ${user().nome} (${(PAPEL[user().papel]||'').toLowerCase()})`);return;}
   if(ds.cfg!==undefined&&e.type==='change'){const v=parseValor(t.value);if(v>0){S.config[ds.cfg]=v;t.value=fmtInput(v);persist();render();toast('Limite atualizado');}return;}
   if(ds.orcitem!==undefined&&e.type==='change'){const o=S.orcamento.find(x=>x.id===ds.orcitem);if(!o||!isGestor())return;
     o.item=t.value==='550'?'550':'520';persist();render();toast(`Lançamento movido para o item ${ITENS.find(x=>x.id===o.item).cod}`);return;}
