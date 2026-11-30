@@ -423,6 +423,16 @@ th.r .th-ord{justify-content:flex-end}
 .pgdt{width:auto;max-width:150px;margin-left:8px;padding:5px 8px;font-size:13px}
 .pgdl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
 .rub-pago{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:2px}
+.npar{width:64px;padding:5px 8px;font-size:13px;text-align:center}
+.parc-box{grid-column:1/-1;display:grid;gap:6px;padding:4px 0 6px 8px;border-left:2px dashed var(--line)}
+.parc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.parc>b{min-width:34px;font-size:13px;color:var(--ink-2)}
+.parc input[type=month]{width:180px}
+.parc input.money{width:130px}
+.parc-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 0;border-top:1px dashed var(--line)}
+.parc-l:first-child{border-top:0}
+.parc-t{font-size:12.5px;color:var(--ink-2);min-width:150px}
+.parc-pill{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--azul-soft);color:var(--azul-ink);font-size:11.5px;font-weight:700;white-space:nowrap}
 .tbl tr.pago td{background:color-mix(in srgb,var(--ok,#13805F) 5%,transparent)}
 .auth-card.wide{width:min(560px,100%)}
 .avt{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;color:#fff;font-weight:800;font-size:19px;letter-spacing:.02em;flex:none}
@@ -1062,7 +1072,8 @@ function render(){
   </main></div>`;
   renderOverlay();resumoZoom();
 }
-function renderView(){const v=$('#view');if(v){v.innerHTML=VIEW_FN[UI.view]();resumoZoom();}}
+let RV_EM=false;
+function renderView(){const v=$('#view');if(!v||RV_EM)return;RV_EM=true;try{v.innerHTML=VIEW_FN[UI.view]();resumoZoom();}finally{RV_EM=false;}}
 function ribbon(){
   const ano=S.anoAtivo,tot=orcAno(ano),list=projAno(),comp=comprometido(list),saldo=tot-comp,nat=porNat(list);
   const base=Math.max(tot,comp)||1;
@@ -1333,7 +1344,7 @@ function drawerHTML(p){
     <div class="bar thin">${NAT.map(x=>pn[x.id]?`<span style="width:${pn[x.id]/(tot||1)*100}%;background:${x.cor}"></span>`:'').join('')}</div>
     <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>Natureza</th><th>Localidade</th><th>Período</th><th>Origem</th><th class="r">Valor</th><th>Pago</th></tr></thead><tbody>
     ${p.rubricas.map(r=>`<tr><td><span class="nat"><i class="dot" style="background:${NATMAP[r.natureza].cor}"></i>${NATMAP[r.natureza].nome}</span>${r.pd?'<div style="margin-top:4px">'+PDPILL()+'</div>':''}</td><td>${r.uf||'Todas'}</td><td>${r.periodo?fmes(r.periodo):'—'}</td><td>${esc(r.obs)||'—'}</td><td class="r num" style="font-weight:700">${brl2(r.valor)}</td><td>${pagoCelula(p,r,pode&&podeEditar(p))}</td></tr>`).join('')}
-    </tbody></table></div></section>
+    </tbody></table></div>${(()=>{const ps=p.rubricas.flatMap(r=>parcelasRub(p,r)),np=ps.filter(parcPaga);return `<p class="hint" style="margin:8px 0 0">Pago: <b class="num">${brl2(np.reduce((a,q)=>a+q.valor,0))}</b> de ${brl2(ps.reduce((a,q)=>a+q.valor,0))} (${np.length} de ${ps.length} pagamento${ps.length===1?'':'s'})</p>`;})()}</section>
   <section class="dr-sec"><h3>Andamento</h3>
     <div class="row tight" style="margin-bottom:12px"><label class="lbl" for="et-${p.id}" style="margin:0">Etapa</label><select id="et-${p.id}" data-etapa="${p.id}" ${pode?'':'disabled'} style="max-width:200px">${ETAPAS.map(e=>opt(e,e,p.etapa)).join('')}</select></div>
     <span class="lbl">Progresso</span>${slider(p)}
@@ -1474,7 +1485,13 @@ VIEW_FN.novo=function(){
     <input type="text" inputmode="decimal" class="money num" data-rub="${i}" data-rf="valor" value="${fmtInput(r.valor)}" placeholder="R$ 0,00" aria-label="Valor da rubrica">
     <label class="pdck" title="Marque se esta rubrica for de Pequenas Despesas"><input type="checkbox" data-rub="${i}" data-rf="pd" ${r.pd?'checked':''}><span>Pequenas Despesas</span></label>
     <button class="icon-btn" data-act="rub-del" data-i="${i}" ${d.rubricas.length<2?'disabled':''} aria-label="Remover rubrica">×</button>
-    <div class="rub-pago"><label class="pgck"><input type="checkbox" data-rub="${i}" data-rf="pago" ${r.pago?'checked':''}><span>Pago</span></label>${r.pago?`<label class="pgdl">Data do pagamento (opcional) <input type="date" class="pgdt" data-rub="${i}" data-rf="dataPag" value="${esc(r.dataPag||'')}"></label>`:''}</div>
+    <div class="rub-pago"><label class="pgdl">Parcelas <input type="number" class="npar" min="1" max="36" step="1" data-rub="${i}" data-rf="nparc" value="${nParc(r)}" aria-label="Número de parcelas"></label>
+      ${nParc(r)===1?`<label class="pgck"><input type="checkbox" data-rub="${i}" data-rf="pago" ${r.pago?'checked':''}><span>Pago</span></label>${r.pago?`<label class="pgdl">Data do pagamento (opcional) <input type="date" class="pgdt" data-rub="${i}" data-rf="dataPag" value="${esc(r.dataPag||'')}"></label>`:''}`:`<span class="hint" style="margin:0">Soma das parcelas: <b class="num${Math.abs(r.parcelas.reduce((a,q)=>a+(+q.valor||0),0)-(+r.valor||0))>0.005?'" style="color:var(--bad)':''}">${brl2(r.parcelas.reduce((a,q)=>a+(+q.valor||0),0))}</b> de ${brl2(r.valor)}</span>`}</div>
+    ${nParc(r)>1?`<div class="parc-box">${r.parcelas.map((q,k)=>`<div class="parc"><b>${k+1}/${r.parcelas.length}</b>
+      <input type="month" data-rub="${i}" data-pi="${k}" data-pf="mes" value="${esc(q.mes||'')}" aria-label="Mês previsto da parcela ${k+1}">
+      <input type="text" inputmode="decimal" class="money num" data-rub="${i}" data-pi="${k}" data-pf="valor" value="${fmtInput(q.valor)}" aria-label="Valor da parcela ${k+1}">
+      <label class="pgck"><input type="checkbox" data-rub="${i}" data-pi="${k}" data-pf="pago" ${q.pago?'checked':''}><span>Pago</span></label>
+      ${q.pago?`<input type="date" class="pgdt" data-rub="${i}" data-pi="${k}" data-pf="dataPag" value="${esc(q.dataPag||'')}" aria-label="Data do pagamento da parcela ${k+1} (opcional)" title="Data do pagamento (opcional)">`:''}</div>`).join('')}</div>`:''}
     <div class="rub-alert${al.bad?' bad':''}" role="status">${al.html}</div></div>`;}).join('');
   const dems=[...new Set([...S.config.demandantes,d.demandante].filter(Boolean))];
   return `<div class="card">
@@ -1524,11 +1541,14 @@ function salvarForm(){
     const tot=pdMes(ym,d.id)+valorPD(d,ym);
     if(tot>S.config.limitePD)err.push(`Pequenas Despesas de ${fmes(ym)} chegariam a ${brl(tot)}, acima do limite de ${brl(S.config.limitePD)}. Ajuste o valor ou o período da rubrica.`);
   });
+  d.rubricas.forEach(r=>{if(nParc(r)>1&&+r.valor>0){const so=r.parcelas.reduce((a,q)=>a+(+q.valor||0),0);
+    if(Math.abs(so-(+r.valor||0))>0.005)err.push(`A rubrica ${NATMAP[r.natureza].nome} de ${brl2(r.valor)} está parcelada em ${r.parcelas.length}, mas as parcelas somam ${brl2(so)}. Ajuste os valores das parcelas.`);
+    if(r.parcelas.some(q=>!q.mes))err.push(`Informe o mês previsto de todas as parcelas da rubrica ${NATMAP[r.natureza].nome} de ${brl2(r.valor)}.`);}});
   if(err.length){UI.formErr=err;renderView();window.scrollTo({top:0,behavior:'smooth'});return;}
   d.localidades=d.localidades.filter(Boolean);
   d.rubricas=d.rubricas.filter(r=>+r.valor>0);
   d.rubricas.forEach(r=>{if(r.uf&&!d.localidades.includes(r.uf))r.uf='';});
-  d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;if(r.pago!==true){delete r.pago;delete r.dataPag;}else if(!r.dataPag)delete r.dataPag;});
+  d.rubricas.forEach(r=>{if(r.pd&&!r.periodo)r.periodo=mesRub(d,r);r.pd=!!r.pd;if(nParc(r)>1){delete r.pago;delete r.dataPag;r.parcelas=r.parcelas.map(q=>{const o={mes:q.mes,valor:Math.round((+q.valor||0)*100)/100};if(q.pago===true){o.pago=true;if(q.dataPag)o.dataPag=q.dataPag;}return o;});}else{delete r.parcelas;if(r.pago!==true){delete r.pago;delete r.dataPag;}else if(!r.dataPag)delete r.dataPag;}});
   d.notaResumo=String(d.notaResumo||'').trim().slice(0,120);
   d.ano=+d.ano;
   const novo=!d.id;
@@ -2444,18 +2464,39 @@ function ordArr(tab,list,keys){
 const KEYS_PROJ={nome:p=>p.nome||'',nat:p=>natsDoProjeto(p).map(n=>NATMAP[n].nome).join(', '),resp:p=>(p.responsaveis||[]).map(nome).join(', '),
   etapa:p=>ETAPAS.indexOf(p.etapa),prog:p=>+p.progresso||0,evento:p=>p.datas.inicio||'9999',pend:p=>pendAbertas(p).length,valor:p=>valor(p)};
 /* ---------- Pagamento de cada rubrica (2.6): caixa "Pago" e data opcional ---------- */
-const pagoRub=r=>r.pago===true;
-const mesReal=(p,r)=>r.dataPag?String(r.dataPag).slice(0,7):mesPagRub(p,r);
+/* Parcelas (2.6): toda rubrica tem 1 parcela, que é ela mesma. Parcelada, guarda r.parcelas = [{mes, valor, pago?, dataPag?}], com a soma igual ao valor da rubrica */
+function parcelasRub(p,r){
+  if(Array.isArray(r.parcelas)&&r.parcelas.length>1){const n=r.parcelas.length;return r.parcelas.map((q,i)=>({o:q,k:i,n,mes:q.mes||mesPagRub(p,r),valor:+q.valor||0}));}
+  return [{o:r,k:-1,n:1,mes:mesPagRub(p,r),valor:+r.valor||0}];
+}
+const parcPaga=q=>q.o.pago===true;
+const parcMesReal=q=>q.o.dataPag?String(q.o.dataPag).slice(0,7):q.mes;
+const nParc=r=>Array.isArray(r.parcelas)&&r.parcelas.length>1?r.parcelas.length:1;
+const addMes=(ym,k)=>{const[y,m]=String(ym).split('-').map(Number);const d=new Date(y,m-1+k,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;};
+function repartir(r){const n=r.parcelas.length,t=+r.valor||0,v=Math.floor(t*100/n)/100;r.parcelas.forEach((q,i)=>q.valor=i<n-1?v:Math.round((t-v*(n-1))*100)/100);}
+function setParcelas(d,r,n){
+  const atual=nParc(r)>1?r.parcelas:null,primeiro=r.periodo||mesRub(d,r);
+  if(n<=1){if(atual){const q=atual[0];delete r.pago;delete r.dataPag;if(q.pago){r.pago=true;if(q.dataPag)r.dataPag=q.dataPag;}}delete r.parcelas;return;}
+  const base=atual||[Object.assign({mes:primeiro,valor:0},r.pago?{pago:true}:{},r.dataPag?{dataPag:r.dataPag}:{})];
+  if(!atual){delete r.pago;delete r.dataPag;}
+  r.parcelas=[];for(let i=0;i<n;i++)r.parcelas.push(base[i]?Object.assign({},base[i]):{mes:addMes(base[0].mes||primeiro,i),valor:0});
+  repartir(r);
+}
+const alvoPag=(p,ri,pi)=>{const r=(p.rubricas||[])[+ri];if(!r)return null;if(+pi>=0){const q=(r.parcelas||[])[+pi];return q?{r,o:q}:null;}return{r,o:r};};
+const rotuloPag=(r,pi,valor)=>`${NATMAP[r.natureza].nome} de ${brl2(valor)}${+pi>=0?` (parcela ${+pi+1} de ${r.parcelas.length})`:''}`;
 const projOrig=p=>S.projetos.find(x=>x.id===p.id)||p;
 const rubIdx=(p,r)=>projOrig(p).rubricas.indexOf(r);
 function pagoCelula(p,r,pode){
-  const ri=rubIdx(p,r);
-  if(!pode)return r.pago?`<span class="pill ok">Pago</span>${r.dataPag?` <span class="num" style="font-size:12.5px">${fd(r.dataPag)}</span>`:''}`:'<span class="muted">Não pago</span>';
-  return `<label class="pgck"><input type="checkbox" data-pago="${p.id}" data-ri="${ri}" ${r.pago?'checked':''} aria-label="Pago"><span>${r.pago?'Pago':'Não pago'}</span></label>${r.pago?`<input type="date" class="pgdt" data-pagodata="${p.id}" data-ri="${ri}" value="${esc(r.dataPag||'')}" aria-label="Data do pagamento (opcional)" title="Data do pagamento (opcional)">`:''}`;
+  const ri=rubIdx(p,r),ps=parcelasRub(p,r);
+  const um=q=>{
+    if(!pode)return parcPaga(q)?`<span class="pill ok">Pago</span>${q.o.dataPag?` <span class="num" style="font-size:12.5px">${fd(q.o.dataPag)}</span>`:''}`:'<span class="muted">Não pago</span>';
+    return `<label class="pgck"><input type="checkbox" data-pago="${p.id}" data-ri="${ri}" data-pi="${q.k}" ${parcPaga(q)?'checked':''} aria-label="Pago"><span>${parcPaga(q)?'Pago':'Não pago'}</span></label>${parcPaga(q)?`<input type="date" class="pgdt" data-pagodata="${p.id}" data-ri="${ri}" data-pi="${q.k}" value="${esc(q.o.dataPag||'')}" aria-label="Data do pagamento (opcional)" title="Data do pagamento (opcional)">`:''}`;};
+  if(ps.length===1)return um(ps[0]);
+  return ps.map(q=>`<div class="parc-l"><span class="parc-t">${q.k+1}/${q.n} · ${q.mes?MES3[+q.mes.slice(5)-1]+'/'+q.mes.slice(2,4):'sem mês'} · ${brl2(q.valor)}</span>${um(q)}</div>`).join('');
 }
 function linhasPag(){
   const rows=[];
-  projAno().filter(ativo).forEach(p=>p.rubricas.forEach(r=>{if(!(+r.valor>0))return;rows.push({p,r,mes:mesPagRub(p,r),nat:NATMAP[r.natureza].nome,pode:podeEditar(p)});}));
+  projAno().filter(ativo).forEach(p=>p.rubricas.forEach(r=>{if(!(+r.valor>0))return;parcelasRub(p,r).forEach(q=>rows.push({p,r,q,mes:q.mes,valor:q.valor,nat:NATMAP[r.natureza].nome,pode:podeEditar(p),pago:parcPaga(q),dataPag:q.o.dataPag||''}));}));
   return rows;
 }
 function relTabs(ativa){
@@ -2466,15 +2507,15 @@ function pagamentosView(){
   const f=UI.pg,hj=today().slice(0,7);
   let rows=linhasPag();
   const q=semAc(f.q);
-  rows=rows.filter(x=>(!f.sit||(f.sit==='pago'?x.r.pago:!x.r.pago))&&(!f.nat||x.r.natureza===f.nat)&&(!f.mes||x.mes===f.mes)&&(!q||semAc(x.p.nome).includes(q)));
-  const KEYS={nome:x=>x.p.nome,nat:x=>x.nat,mes:x=>x.mes||'9999',valor:x=>+x.r.valor||0,pago:x=>x.r.pago?1:0,data:x=>x.r.dataPag||'9999'};
+  rows=rows.filter(x=>(!f.sit||(f.sit==='pago'?x.pago:!x.pago))&&(!f.nat||x.r.natureza===f.nat)&&(!f.mes||x.mes===f.mes)&&(!q||semAc(x.p.nome).includes(q)));
+  const KEYS={nome:x=>x.p.nome,nat:x=>x.nat,mes:x=>x.mes||'9999',valor:x=>x.valor,pago:x=>x.pago?1:0,data:x=>x.dataPag||'9999'};
   rows=ordArr('pag',rows.sort((a,b)=>(a.mes||'9999').localeCompare(b.mes||'9999')||a.p.nome.localeCompare(b.p.nome,'pt-BR')),KEYS);
-  const tot=rows.reduce((a,x)=>a+(+x.r.valor||0),0),pg=rows.filter(x=>x.r.pago).reduce((a,x)=>a+(+x.r.valor||0),0);
-  const editaveis=linhasPag().filter(x=>x.pode&&!x.r.pago&&x.mes&&x.mes<hj);
+  const tot=rows.reduce((a,x)=>a+x.valor,0),pg=rows.filter(x=>x.pago).reduce((a,x)=>a+x.valor,0);
+  const editaveis=linhasPag().filter(x=>x.pode&&!x.pago&&x.mes&&x.mes<hj);
   return relTabs('pagamentos')+`<div class="strip">
-    <div><div class="l">Previsto${f.sit||f.nat||f.mes||f.q?' (filtrado)':''}</div><div class="v num">${compact(tot)}</div><div class="s">${rows.length} rubrica${rows.length===1?'':'s'}</div></div>
-    <div><div class="l">Pago</div><div class="v num" style="color:var(--ok)">${compact(pg)}</div><div class="s">${rows.filter(x=>x.r.pago).length} rubrica${rows.filter(x=>x.r.pago).length===1?'':'s'}</div></div>
-    <div><div class="l">Não pago</div><div class="v num">${compact(tot-pg)}</div><div class="s">${rows.filter(x=>!x.r.pago).length} rubrica${rows.filter(x=>!x.r.pago).length===1?'':'s'}</div></div>
+    <div><div class="l">Previsto${f.sit||f.nat||f.mes||f.q?' (filtrado)':''}</div><div class="v num">${compact(tot)}</div><div class="s">${rows.length} pagamento${rows.length===1?'':'s'}</div></div>
+    <div><div class="l">Pago</div><div class="v num" style="color:var(--ok)">${compact(pg)}</div><div class="s">${rows.filter(x=>x.pago).length} pagamento${rows.filter(x=>x.pago).length===1?'':'s'}</div></div>
+    <div><div class="l">Não pago</div><div class="v num">${compact(tot-pg)}</div><div class="s">${rows.filter(x=>!x.pago).length} pagamento${rows.filter(x=>!x.pago).length===1?'':'s'}</div></div>
   </div>
   <div class="filters">
     <div class="seg">${segBtn('pg','sit','','Todas')}${segBtn('pg','sit','nao','Não pagas')}${segBtn('pg','sit','pago','Pagas')}</div>
@@ -2484,13 +2525,13 @@ function pagamentosView(){
     <button class="btn sm" data-act="pg-limpar">Limpar filtros</button>
     ${editaveis.length?`<button class="btn sm" data-act="pg-vencidas" title="Marca como paga, sem data, cada rubrica não paga cujo mês previsto já passou">Marcar como pagas as de meses já passados (${editaveis.length})</button>`:''}
   </div>
-  <div class="card" style="padding:6px 8px"><p class="hint" style="margin:6px 8px 4px">Marque a caixa quando a rubrica for paga. A data do pagamento é opcional: sem data, vale o mês previsto. O que está marcado como pago é o que aparece como Realizado no Resumo do orçamento.</p>
+  <div class="card" style="padding:6px 8px"><p class="hint" style="margin:6px 8px 4px">Marque a caixa quando o pagamento for feito. Rubricas parceladas aparecem uma linha por parcela. A data do pagamento é opcional: sem data, vale o mês previsto. O que está marcado como pago é o que aparece como Realizado no Resumo do orçamento.</p>
   ${rows.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr>${ordTH('pag','nome','Projeto')}${ordTH('pag','nat','Natureza')}${ordTH('pag','mes','Mês previsto')}${ordTH('pag','valor','Valor','r')}${ordTH('pag','pago','Situação')}${ordTH('pag','data','Data do pagamento')}</tr></thead><tbody>
-  ${rows.map(x=>`<tr${x.r.pago?' class="pago"':''}><td><div class="pname">${esc(x.p.nome)}</div><div class="psub">${esc(x.p.demandante)}${x.r.obs?` &nbsp;·&nbsp; ${esc(x.r.obs)}`:''}</div></td>
+  ${rows.map(x=>`<tr${x.pago?' class="pago"':''}><td><div class="pname">${esc(x.p.nome)}${x.q.n>1?` <span class="parc-pill">Parcela ${x.q.k+1} de ${x.q.n}</span>`:''}</div><div class="psub">${esc(x.p.demandante)}${x.r.obs?` &nbsp;·&nbsp; ${esc(x.r.obs)}`:''}</div></td>
     <td><span class="nat"><i class="dot" style="background:${NATMAP[x.r.natureza].cor}"></i>${esc(x.nat)}</span></td><td class="num" style="white-space:nowrap">${x.mes?fmes(x.mes):'<span class="muted">sem mês</span>'}</td>
-    <td class="r num" style="font-weight:700">${brl2(x.r.valor)}</td><td>${x.pode?`<label class="pgck"><input type="checkbox" data-pago="${x.p.id}" data-ri="${rubIdx(x.p,x.r)}" ${x.r.pago?'checked':''} aria-label="Pago"><span>${x.r.pago?'Pago':'Não pago'}</span></label>`:(x.r.pago?'<span class="pill ok">Pago</span>':'<span class="muted">Não pago</span>')}</td>
-    <td>${x.r.pago?(x.pode?`<input type="date" class="pgdt" data-pagodata="${x.p.id}" data-ri="${rubIdx(x.p,x.r)}" value="${esc(x.r.dataPag||'')}" aria-label="Data do pagamento (opcional)">`:(x.r.dataPag?fd(x.r.dataPag):'—')):'—'}</td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan="3">${rows.length} rubrica${rows.length===1?'':'s'}</td><td class="r num">${brl2(tot)}</td><td colspan="2">Pago: ${brl2(pg)}</td></tr></tfoot></table></div>`:'<div class="empty"><b>Nenhuma rubrica com estes filtros.</b>Mude os filtros ou limpe a busca.</div>'}</div>`;
+    <td class="r num" style="font-weight:700">${brl2(x.valor)}</td><td>${x.pode?`<label class="pgck"><input type="checkbox" data-pago="${x.p.id}" data-ri="${rubIdx(x.p,x.r)}" data-pi="${x.q.k}" ${x.pago?'checked':''} aria-label="Pago"><span>${x.pago?'Pago':'Não pago'}</span></label>`:(x.pago?'<span class="pill ok">Pago</span>':'<span class="muted">Não pago</span>')}</td>
+    <td>${x.pago?(x.pode?`<input type="date" class="pgdt" data-pagodata="${x.p.id}" data-ri="${rubIdx(x.p,x.r)}" data-pi="${x.q.k}" value="${esc(x.dataPag)}" aria-label="Data do pagamento (opcional)">`:(x.dataPag?fd(x.dataPag):'—')):'—'}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="3">${rows.length} pagamento${rows.length===1?'':'s'}</td><td class="r num">${brl2(tot)}</td><td colspan="2">Pago: ${brl2(pg)}</td></tr></tfoot></table></div>`:'<div class="empty"><b>Nenhuma rubrica com estes filtros.</b>Mude os filtros ou limpe a busca.</div>'}</div>`;
 }
 
 function resumoDados(ano,mes,origem){
@@ -2506,7 +2547,7 @@ function resumoDados(ano,mes,origem){
         /* só entram os eventos até o mês escolhido: o que acontece depois não aparece no relatório daquele mês */
         const rs=p.rubricas.filter(r=>{const m=mesPagRub(p,r);return r.natureza===n&&m&&m<=lim;});if(!rs.length)return;
         const v=rs.reduce((a,r)=>a+(+r.valor||0),0);
-        const vp=rs.filter(r=>{const mr=pagoRub(r)&&mesReal(p,r);return mr&&mr<=lim;}).reduce((a,r)=>a+(+r.valor||0),0);
+        const vp=rs.reduce((a,r)=>a+parcelasRub(p,r).filter(q=>{const mr=parcPaga(q)&&parcMesReal(q);return mr&&mr<=lim;}).reduce((b,q)=>b+q.valor,0),0);
         linhas.push({nat:n,nome:p.nome+(sd.nats.length>1?` (${TAGNAT[n]})`:''),origem:origemCurta(p.demandante),nota:p.notaResumo||'',aloc:v,real:vp});
       });
     });
@@ -2516,8 +2557,8 @@ function resumoDados(ano,mes,origem){
   const todas=montar('');
   projs.forEach(p=>p.rubricas.forEach(r=>{if(!mesPagRub(p,r))semMes++;}));
   /* Realizado do item = tudo o que foi marcado como pago até o mês escolhido (data do pagamento, ou o mês previsto se não houver data) */
-  const rn=n=>projs.reduce((a,p)=>a+p.rubricas.filter(r=>{const mr=r.natureza===n&&pagoRub(r)&&mesReal(p,r);return mr&&mr<=lim;}).reduce((b,r)=>b+(+r.valor||0),0),0);
-  let aMarcar=0;projs.forEach(p=>p.rubricas.forEach(r=>{const m=mesPagRub(p,r);if(+r.valor>0&&!pagoRub(r)&&m&&m<=lim)aMarcar++;}));
+  const rn=n=>projs.reduce((a,p)=>a+p.rubricas.filter(r=>r.natureza===n).reduce((b,r)=>b+parcelasRub(p,r).filter(q=>{const mr=parcPaga(q)&&parcMesReal(q);return mr&&mr<=lim;}).reduce((c,q)=>c+q.valor,0),0),0);
+  let aMarcar=0;projs.forEach(p=>p.rubricas.forEach(r=>{if(!(+r.valor>0))return;parcelasRub(p,r).forEach(q=>{if(!parcPaga(q)&&q.mes&&q.mes<=lim)aMarcar++;});}));
   const A={promo:orcNat(l520,'promo'),direto:orcNat(l520,'direto'),cult:orcNat(l520,'inc_cultura'),esp:orcNat(l520,'inc_esporte')};
   const R={promo:rn('promo'),direto:rn('direto'),cult:rn('inc_cultura'),esp:rn('inc_esporte'),mobil:rn('mobilizacao')};
   const t520=l520.reduce((a,o)=>a+sinal(o),0),t550=l550.reduce((a,o)=>a+sinal(o),0),disc=A.promo+A.direto+A.cult+A.esp;
@@ -2576,7 +2617,7 @@ function resumoView(){
       <button class="btn sm" data-act="rs-csv">Extrato do ano (planilha)</button></div>
     ${isGestor()?`<div class="row tight" style="margin-top:10px;font-size:13px;flex-wrap:wrap"><label class="muted" style="margin:0" for="rs-pub">Publicidade, item 75.858.560, orçado em ${ano} (só aparece neste relatório)</label><input type="text" inputmode="decimal" class="money num" id="rs-pub" value="${publicidadeAno(ano)?fmtInput(publicidadeAno(ano)):''}" placeholder="R$ 0,00" style="width:170px"><button class="btn sm" data-act="rs-pub">Salvar</button></div>`:''}
     ${d.itens.some(x=>x.aviso)?`<div class="note" style="margin-top:10px">Parte do valor do item 75.858.520 ainda não foi discriminada (linha marrom na tabela). Em Orçamento, use "Discriminar" em cada lançamento para dizer quanto é Ação promocional, Patrocínio direto e Patrocínio incentivado (cultura e esporte).</div>`:''}
-    ${d.aMarcar?`<div class="note" style="margin-top:10px">${d.aMarcar} rubrica${d.aMarcar>1?'s':''} com pagamento previsto até este mês ainda não ${d.aMarcar>1?'estão marcadas':'está marcada'} como paga${d.aMarcar>1?'s':''}, e por isso não ${d.aMarcar>1?'entram':'entra'} no Realizado. Marque em <button class="link" data-act="rel-tab" data-t="pagamentos">Relatórios, Pagamentos</button>.</div>`:''}
+    ${d.aMarcar?`<div class="note" style="margin-top:10px">${d.aMarcar} pagamento${d.aMarcar>1?'s':''} previsto${d.aMarcar>1?'s':''} até este mês ainda não ${d.aMarcar>1?'estão marcados':'está marcado'} como pago${d.aMarcar>1?'s':''}, e por isso não ${d.aMarcar>1?'entram':'entra'} no Realizado. Marque em <button class="link" data-act="rel-tab" data-t="pagamentos">Relatórios, Pagamentos</button>.</div>`:''}
     ${d.semMes?`<div class="note" style="margin-top:10px">${d.semMes} rubrica${d.semMes>1?'s':''} de projetos não tem${d.semMes>1?'m':''} mês de pagamento (nem data de início no projeto) e por isso não aparece${d.semMes>1?'m':''} no Resumo. Preencha o período da rubrica no projeto.</div>`:''}
     ${orig?`<div class="note" style="margin-top:10px">Com uma origem escolhida, o quadro mostra só as listas de projetos dela. O quadro de itens (orçamento) não é dividido por origem.</div>`:''}
   </div>
@@ -2739,8 +2780,9 @@ function csvProjetos(){
   download(`projetos-${S.anoAtivo}.csv`,'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');
 }
 function csvRubricas(){
-  const head=['Projeto','Etapa','Área demandante','Natureza','Localidade','Período','Origem','Valor','Pequenas Despesas','Pago','Data do pagamento'];
-  const rows=[];projAno().forEach(p=>p.rubricas.forEach(r=>rows.push([p.nome,p.etapa,p.demandante,NATMAP[r.natureza].nome,r.uf||'Todas',r.periodo,r.obs,numBR(r.valor),r.pd?'Sim':'Não',r.pago?'Sim':'Não',r.dataPag?fd(r.dataPag):''])));
+  const head=['Projeto','Etapa','Área demandante','Natureza','Localidade','Período','Origem','Valor','Pequenas Despesas','Parcelas','Parcelas pagas','Pago','Datas dos pagamentos'];
+  const rows=[];projAno().forEach(p=>p.rubricas.forEach(r=>{const ps=parcelasRub(p,r),np=ps.filter(parcPaga).length;
+    rows.push([p.nome,p.etapa,p.demandante,NATMAP[r.natureza].nome,r.uf||'Todas',r.periodo,r.obs,numBR(r.valor),r.pd?'Sim':'Não',ps.length,np,np===ps.length?'Sim':(np?'Parcial':'Não'),ps.filter(q=>parcPaga(q)&&q.o.dataPag).map(q=>fd(q.o.dataPag)).join(' | ')]);}));
   download(`rubricas-${S.anoAtivo}.csv`,'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(';')).join('\n'),'text/csv;charset=utf-8');
 }
 
@@ -2938,6 +2980,7 @@ const NOTAS=[
     'Cada rubrica ganhou a caixa Pago. Ao marcar, aparece a data do pagamento, que é opcional (sem data, vale o mês previsto). Dá para marcar no formulário do projeto, na ficha do projeto ou na nova aba Pagamentos, em Relatórios, que lista todas as rubricas do ano com filtros (Todas, Não pagas, Pagas), busca por projeto, natureza e mês.',
     'O Realizado do Resumo do orçamento passou a ser exatamente o que está marcado como pago, até o mês escolhido (pela data do pagamento ou, sem data, pelo mês previsto). Rubricas ainda não marcadas não entram no Realizado, e o Resumo avisa quantas faltam marcar. Na aba Pagamentos, o botão "Marcar como pagas as de meses já passados" faz a marcação de uma vez para quem já tinha tudo pago.',
     'As listas do Painel, de Projetos e de Pagamentos têm cabeçalhos clicáveis, como no Excel: clique em Projeto, Natureza, Etapa, Valor e outros para ordenar; um segundo clique inverte; o terceiro volta à ordem normal.',
+    'Pagamento parcelado: cada rubrica tem o campo Parcelas, com 1 como padrão. Com 2 ou mais, o sistema divide o valor em partes iguais, uma por mês a partir do mês da rubrica, e você pode ajustar o mês e o valor de cada parcela (a soma precisa bater com o valor da rubrica). Cada parcela tem a sua caixa Pago e a sua data opcional. Na aba Pagamentos, cada parcela é uma linha; no Resumo do orçamento, o Realizado soma só as parcelas pagas.',
     'Login por avatar: a chave do avatar passou a vir do usuário real de entrada (o e-mail do cadastro), e a tela "Acesso desativado" mostra o usuário usado, para facilitar achar o problema.']},
   {v:'2.5',data:'30/11/2026',titulo:'Tela de entrada com nomes',itens:[
     'A primeira tela agora mostra a equipe em avatares (círculo com as iniciais e o nome). A pessoa toca no próprio nome e digita só a senha, sem precisar lembrar o usuário. O aparelho lembra o último nome escolhido; "Não sou eu" volta à lista.',
@@ -3462,7 +3505,7 @@ const ACT={
   'close-modal':()=>{UI.modal=null;renderOverlay();},
   'close-overlay':(t,e)=>{if(e.target===t){if(UI.modal)UI.modal=null;else UI.drawer=null;renderOverlay();}},
   edit:t=>{const p=proj(t.dataset.id);UI.form=clone(p);if(!UI.form.localidades.length)UI.form.localidades=[''];UI.formErr=null;go('novo');},
-  dup:t=>{const p=clone(proj(t.dataset.id));Object.assign(p,{id:null,nome:p.nome+' (cópia)',pendencias:[],indicadores:null,progresso:0,historico:[],etapa:'Em execução'});p.rubricas.forEach(r=>r.id=uid());UI.form=p;UI.formErr=null;go('novo');toast('Cópia aberta no cadastro. Ajuste e salve.');},
+  dup:t=>{const p=clone(proj(t.dataset.id));Object.assign(p,{id:null,nome:p.nome+' (cópia)',pendencias:[],indicadores:null,progresso:0,historico:[],etapa:'Em execução'});p.rubricas.forEach(r=>{r.id=uid();delete r.pago;delete r.dataPag;(r.parcelas||[]).forEach(q=>{delete q.pago;delete q.dataPag;});});UI.form=p;UI.formErr=null;go('novo');toast('Cópia aberta no cadastro. Ajuste e salve.');},
   del:t=>{const p=proj(t.dataset.id);if(!confirm(`Excluir o projeto “${p.nome}”? Esta ação não pode ser desfeita.`))return;S.projetos=S.projetos.filter(x=>x.id!==p.id);persist();UI.drawer=null;render();toast('Projeto excluído');},
   'loc-add':()=>{UI.form.localidades.push('');renderView();},
   'loc-del':t=>{const d=UI.form,uf=d.localidades[+t.dataset.i];d.localidades.splice(+t.dataset.i,1);d.rubricas.forEach(r=>{if(r.uf===uf)r.uf='';});renderView();},
@@ -3575,11 +3618,11 @@ Object.assign(ACT,AUTH_ACT,ACT_SIS,{
   ord:t=>{const tab=t.dataset.t,c=t.dataset.c,o=UI.ord[tab];
     if(!o||o.c!==c)UI.ord[tab]={c,d:1};else if(o.d===1)UI.ord[tab]={c,d:-1};else delete UI.ord[tab];renderView();},
   'pg-limpar':()=>{UI.pg={sit:'',nat:'',q:'',mes:''};renderView();},
-  'pg-vencidas':()=>{const hj=today().slice(0,7),rows=linhasPag().filter(x=>x.pode&&!x.r.pago&&x.mes&&x.mes<hj);if(!rows.length)return;
-    if(!confirm(`Marcar ${rows.length} rubrica${rows.length>1?'s':''} como paga${rows.length>1?'s':''}? São as não pagas cujo mês previsto já passou. Fica sem data de pagamento (vale o mês previsto) e dá para desmarcar uma a uma depois.`))return;
-    const por={};rows.forEach(x=>{x.r.pago=true;por[x.p.id]=(por[x.p.id]||0)+1;});
-    Object.keys(por).forEach(id=>log(proj(id),`${por[id]} rubrica${por[id]>1?'s':''} marcada${por[id]>1?'s':''} como paga${por[id]>1?'s':''} (meses já passados)`));
-    persist();render();toast(`${rows.length} rubrica${rows.length>1?'s':''} marcada${rows.length>1?'s':''} como paga${rows.length>1?'s':''}`);},
+  'pg-vencidas':()=>{const hj=today().slice(0,7),rows=linhasPag().filter(x=>x.pode&&!x.pago&&x.mes&&x.mes<hj);if(!rows.length)return;
+    if(!confirm(`Marcar ${rows.length} pagamento${rows.length>1?'s':''} como pago${rows.length>1?'s':''}? São os não pagos cujo mês previsto já passou. Fica sem data de pagamento (vale o mês previsto) e dá para desmarcar um a um depois.`))return;
+    const por={};rows.forEach(x=>{x.q.o.pago=true;por[x.p.id]=(por[x.p.id]||0)+1;});
+    Object.keys(por).forEach(id=>log(proj(id),`${por[id]} pagamento${por[id]>1?'s':''} marcado${por[id]>1?'s':''} como pago${por[id]>1?'s':''} (meses já passados)`));
+    persist();render();toast(`${rows.length} pagamento${rows.length>1?'s':''} marcado${rows.length>1?'s':''} como pago${rows.length>1?'s':''}`);},
   'rs-full':()=>{const st=$('#rs-stage');if(!st)return;if(document.fullscreenElement){document.exitFullscreen();return;}(st.requestFullscreen?st.requestFullscreen():Promise.reject()).catch(()=>toast('Seu navegador não abriu a tela cheia'));},
   'rs-pub':()=>{if(!isGestor())return;const v=parseValor(($('#rs-pub')||{}).value||'')||0,ano=S.anoAtivo,c=Object.assign({},S.config.publicidade||{});
     if(v>0)c[ano]=v;else delete c[ano];S.config.publicidade=c;persist();renderView();toast(v>0?'Valor da publicidade salvo':'Valor da publicidade removido');},
@@ -3615,11 +3658,18 @@ function onField(e){
         if(max<=0){r.pd=false;toast(`Sem saldo de Pequenas Despesas em ${fmes(ym)}`);}
         else if((+r.valor||0)>max){r.valor=max;toast(`Valor travado em ${brl2(max)}, o saldo de Pequenas Despesas em ${fmes(ym)}`);}}
       renderView();return;}
+    if(ds.pf!==undefined){const q=(r.parcelas||[])[+ds.pi];if(!q)return;
+      if(ds.pf==='valor'){q.valor=parseValor(t.value);if(e.type==='change'){renderView();}return;}
+      if(ds.pf==='pago'){if(e.type!=='change')return;if(t.checked)q.pago=true;else{delete q.pago;delete q.dataPag;}renderView();return;}
+      if(ds.pf==='dataPag'){if(t.value)q.dataPag=t.value;else delete q.dataPag;return;}
+      if(ds.pf==='mes'){q.mes=t.value;return;}
+      return;}
+    if(ds.rf==='nparc'){if(e.type!=='change')return;const n=Math.max(1,Math.min(36,Math.floor(+t.value)||1));setParcelas(d,r,n);renderView();return;}
     if(ds.rf==='pago'){if(e.type!=='change')return;if(t.checked)r.pago=true;else{delete r.pago;delete r.dataPag;}renderView();return;}
     if(ds.rf==='dataPag'){if(e.type==='change'||e.type==='input'){if(t.value)r.dataPag=t.value;else delete r.dataPag;}return;}
     if(ds.rf==='valor'){r.valor=parseValor(t.value);
       if(r.pd){const max=maxPD(d,i);if(r.valor>max){r.valor=max;t.value=fmtInput(max);toast(`Limite de Pequenas Despesas: máximo de ${brl2(max)} em ${fmes(mesRub(d,r))}`);}}
-      if(e.type==='change')t.value=fmtInput(r.valor);}
+      if(e.type==='change'){t.value=fmtInput(r.valor);if(nParc(r)>1&&!r.parcelas.some(q=>q.pago)){repartir(r);renderView();return;}if(nParc(r)>1){renderView();return;}}}
     else r[ds.rf]=t.value;
     if(ds.rf==='periodo'&&r.pd&&e.type==='change'){if(!r.periodo)r.periodo=(d.datas.inicio||today()).slice(0,7);const max=maxPD(d,i);if((+r.valor||0)>max){r.valor=max;toast(`Valor ajustado ao saldo de Pequenas Despesas em ${fmes(mesRub(d,r))}: ${brl2(max)}`);}renderView();return;}
     if(ds.rf==='natureza')t.closest('.rub').style.setProperty('--c',NATMAP[t.value].cor);
@@ -3632,12 +3682,12 @@ function onField(e){
   if(ds.filter!==undefined){UI.f[ds.filter]=t.value;if(ds.filter==='q'){const l=$('#plist');if(l)l.innerHTML=projList();}else if(e.type==='change')renderView();return;}
   if(ds.pnf!==undefined&&e.type==='change'){UI.pn[ds.pnf]=t.value;renderView();return;}
   if(ds.pgf!==undefined){UI.pg[ds.pgf]=t.value;if(ds.pgf==='q'){if(e.type==='input'){clearTimeout(UI._pgT);UI._pgT=setTimeout(()=>{const a=$('#view');if(a){const pos=t.selectionStart;renderView();const n=$('[data-pgf="q"]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}}},250);}}else if(e.type==='change')renderView();return;}
-  if(ds.pago!==undefined&&e.type==='change'){const p=proj(ds.pago);if(!p||!podeEditar(p))return;const r=p.rubricas[+ds.ri];if(!r)return;
-    if(t.checked)r.pago=true;else{delete r.pago;delete r.dataPag;}
-    log(p,`${NATMAP[r.natureza].nome} de ${brl2(r.valor)}: ${t.checked?'marcada como paga':'marcada como não paga'}`);persist();render();return;}
-  if(ds.pagodata!==undefined&&e.type==='change'){const p=proj(ds.pagodata);if(!p||!podeEditar(p))return;const r=p.rubricas[+ds.ri];if(!r||!r.pago)return;
-    if(t.value)r.dataPag=t.value;else delete r.dataPag;
-    log(p,`${NATMAP[r.natureza].nome} de ${brl2(r.valor)}: ${t.value?'data do pagamento '+fd(t.value):'data do pagamento removida'}`);persist();render();return;}
+  if(ds.pago!==undefined&&e.type==='change'){const p=proj(ds.pago);if(!p||!podeEditar(p))return;const a=alvoPag(p,ds.ri,ds.pi);if(!a)return;
+    if(t.checked)a.o.pago=true;else{delete a.o.pago;delete a.o.dataPag;}
+    log(p,`${rotuloPag(a.r,ds.pi,a.o.valor!==undefined?a.o.valor:a.r.valor)}: ${t.checked?'marcado como pago':'marcado como não pago'}`);persist();render();return;}
+  if(ds.pagodata!==undefined&&e.type==='change'){const p=proj(ds.pagodata);if(!p||!podeEditar(p))return;const a=alvoPag(p,ds.ri,ds.pi);if(!a||!a.o.pago)return;
+    if(t.value)a.o.dataPag=t.value;else delete a.o.dataPag;
+    log(p,`${rotuloPag(a.r,ds.pi,a.o.valor!==undefined?a.o.valor:a.r.valor)}: ${t.value?'data do pagamento '+fd(t.value):'data do pagamento removida'}`);persist();render();return;}
   if(ds.calf!==undefined){if(ds.calf==='q'){UI.calf.q=t.value;const b=$('#prog-body');if(b)b.innerHTML=progBody();const c=$('#prog-clear');if(c)c.hidden=!filtrosAtivos();return;}
     if(e.type!=='change')return;UI.calf[ds.calf]=t.type==='checkbox'?t.checked:t.value;renderView();return;}
   if(ds.rel!==undefined&&e.type==='change'){UI.rel[ds.rel]=t.value;if(ds.rel==='per'&&t.value==='mes'&&!UI.rel.mes)UI.rel.mes=(S.anoAtivo===+today().slice(0,4)?today().slice(0,7):S.anoAtivo+'-12');renderView();return;}
