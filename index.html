@@ -754,7 +754,7 @@ const NATMAP=Object.fromEntries(NAT.map(x=>[x.id,x]));
 const ETAPAS=['Em execução','Concluído','Cancelado'];
 /* etapas antigas (Prospecção, Em análise, Aprovado, Contratado) passam a ser lidas como Em execução, sem apagar nada */
 const etapaN=e=>e==='Concluído'||e==='Cancelado'?e:'Em execução';
-const VERSAO='2.6';
+const VERSAO='2.7';
 const GAT={assinatura:'a assinatura',inicio:'o início do evento',fim:'o término do evento'};
 const CORES=['#465EFF','#1597B5','#7C8AFF','#2F43D9','#0E7490','#5B6BD6'];
 function natOptions(sel){
@@ -1358,9 +1358,11 @@ function modalHTML(m){
   if(['novidades','migracao','restaurar'].includes(m.type))return modalSistema(m);
   if(m.type==='import'){const d=UI.importData||{projetos:[],orcamento:[],equipe:[]};
     const pessoas=[...new Set((d.equipe||[]).map(u=>u.nome))];
+    const porAno=[...new Set(d.projetos.map(p=>p.ano))].filter(Boolean).sort().map(ano=>{const ps=d.projetos.filter(p=>p.ano===ano);return{ano,n:ps.length,v:ps.reduce((a,p)=>a+p.rubricas.reduce((b,r)=>b+(+r.valor||0),0),0),jaTem:S.projetos.filter(p=>p.ano===ano).length};});
     const semCorr=pessoas.filter(n=>{const a=semAc(n);return !S.equipe.some(u=>semAc(u.nome)===a||semAc(u.nome).split(' ')[0]===a.split(' ')[0]);});
     return `<div class="overlay center" data-act="close-overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="Importar dados">
-    <h2>Importar dados</h2><p class="muted" style="margin:0 0 14px">O arquivo tem ${d.projetos.length} projetos e ${d.orcamento.length} lançamento${d.orcamento.length===1?'':'s'} de orçamento. Hoje o sistema tem ${S.projetos.length} projetos.</p>
+    <h2>Importar dados</h2><p class="muted" style="margin:0 0 ${porAno.length?'8':'14'}px">O arquivo tem ${d.projetos.length} projetos e ${d.orcamento.length} lançamento${d.orcamento.length===1?'':'s'} de orçamento. Hoje o sistema tem ${S.projetos.length} projetos.</p>
+    ${porAno.length?`<ul style="margin:0 0 14px;padding-left:20px;font-size:14px">${porAno.map(a=>`<li><b>${a.ano}</b>: ${a.n} projeto${a.n===1?'':'s'}, ${brl2(a.v)} em rubricas${a.jaTem?` (o sistema já tem ${a.jaTem} de ${a.ano})`:''}</li>`).join('')}</ul>`:''}
     ${semCorr.length?`<div class="err">Estas pessoas do arquivo não foram encontradas na equipe: ${esc(semCorr.join(', '))}. Os projetos delas ficarão com você. Se preferir, cancele, cadastre-as em Configurações e importe de novo.</div>`:`<div class="note" style="margin-bottom:12px">Todas as pessoas do arquivo foram encontradas na equipe.</div>`}
     <p style="margin:0 0 8px;font-size:14px"><b>Somar</b> mantém o que já está no sistema e acrescenta os projetos do arquivo. Projetos que já foram importados antes não são duplicados, e o orçamento só entra para anos que ainda não têm lançamento.</p>
     <p style="margin:0 0 16px;font-size:14px"><b>Substituir</b> apaga os projetos e o orçamento atuais e deixa só o que está no arquivo. A equipe e as configurações são mantidas.</p>
@@ -2978,6 +2980,9 @@ async function gerarPPT(){
    SISTEMA: notas da versão, log de alterações, backups e administração
    ===================================================================== */
 const NOTAS=[
+  {v:'2.7',data:'10/12/2026',titulo:'Importação mais clara',itens:[
+    'A janela de Importar dados passou a mostrar, por ano, quantos projetos o arquivo traz, o valor das rubricas e quantos projetos do mesmo ano o sistema já tem. Assim dá para conferir antes de escolher Somar ou Substituir.',
+    'Se você cancelar a janela de importação e escolher o mesmo arquivo de novo, agora ele abre outra vez (antes era preciso recarregar a página).']},
   {v:'2.6',data:'30/11/2026',titulo:'Pago e não pago em cada rubrica, colunas clicáveis',itens:[
     'Cada rubrica ganhou a caixa Pago. Ao marcar, aparece a data do pagamento, que é opcional (sem data, vale o mês previsto). Dá para marcar no formulário do projeto, na ficha do projeto ou na nova aba Pagamentos, em Relatórios, que lista todas as rubricas do ano com filtros (Todas, Não pagas, Pagas; Todas as despesas, Pequenas Despesas, Demais), busca por projeto, natureza e mês.',
     'O Realizado do Resumo do orçamento passou a ser exatamente o que está marcado como pago, até o mês escolhido (pela data do pagamento ou, sem data, pelo mês previsto). Rubricas ainda não marcadas não entram no Realizado, e o Resumo avisa quantas faltam marcar. Na aba Pagamentos, o botão "Marcar como pagas as de meses já passados" faz a marcação de uma vez para quem já tinha tudo pago.',
@@ -3729,7 +3734,7 @@ document.addEventListener('input',onField);
 document.addEventListener('change',onField);
 $('#import-file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||!Array.isArray(d.projetos))throw new Error('formato');if(CLOUD){importCloud(d);return;}if(!confirm(`Importar ${d.projetos.length} projetos? Os dados atuais serão substituídos.`))return;S=migrate(d);S.exemplo=false;persist();UI.form=null;go('painel');toast('Dados importados');}
-    catch(err){alert('Não foi possível importar: o arquivo não é uma cópia de segurança deste sistema.');}e.target.value='';};rd.readAsText(f);});
+    catch(err){alert('Não foi possível importar: o arquivo não é uma cópia de segurança deste sistema.');}e.target.value='';};rd.readAsText(f);e.target.value='';});
 
 $('#logo-file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   if(f.size>3e6){alert('Arquivo grande demais. Use uma imagem de até 3 MB.');return;}
